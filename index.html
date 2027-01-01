@@ -1,50 +1,106 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <link rel="manifest" href="./manifest.webmanifest" /> <meta charset="utf-8" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="apple-mobile-web-app-title" content="WaldFit" />
+  <meta name="theme-color" content="#0f172a" />
   <title>WaldFit – Outdoor-Parcours</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 660px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #111; background: #f8fafc; }
-    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
-    .card { border: 1px solid #e2e8f0; border-radius: 16px; padding: 1.5rem; margin-top: 1rem; background: #fff; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
-    button { padding: 0.65rem 1.1rem; border-radius: 10px; border: 1px solid #0f172a; background: #0f172a; color: #fff; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 660px;
+      margin: 0 auto;
+      padding: 0.65rem 0.75rem 1.25rem;
+      line-height: 1.35;
+      color: #111827;
+      background: #f8fafc;
+      min-height: 100dvh;
+    }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem; }
+    .row { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.45rem; }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 0.7rem 0.85rem;
+      margin-top: 0.5rem;
+      background: #fff;
+      box-shadow: 0 2px 4px rgb(15 23 42 / 0.04);
+    }
+    button {
+      padding: 0.5rem 0.75rem;
+      border-radius: 9px;
+      border: 1px solid #0f172a;
+      background: #0f172a;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
     button.secondary { background: #fff; color: #0f172a; border-color: #cbd5e1; }
-    button.chip { padding: 0.35rem 0.75rem; font-size: 0.85rem; border-radius: 999px; background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+    button.chip { padding: 0.25rem 0.58rem; font-size: 0.78rem; border-radius: 999px; background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
     button.chip.active { background: #16a34a; color: #fff; border-color: #16a34a; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    select { padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 0.95rem; }
-    .muted { color: #64748b; font-size: 0.92rem; }
-    .big { font-size: 1.8rem; font-weight: 700; margin: 0.35rem 0; color: #0f172a; }
-    .station-badge { display: inline-block; background: #16a34a; color: #fff; padding: 0.2rem 0.6rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem; margin-right: 0.5rem; }
-    .mode-pill { display: inline-block; background: #e2e8f0; color: #0f172a; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    select {
+      padding: 0.38rem 0.5rem;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.88rem;
+    }
+    label { font-size: 0.84rem; display: inline-flex; align-items: center; gap: 0.25rem; }
+    .muted { color: #64748b; font-size: 0.82rem; }
+    .big { font-size: 1.25rem; font-weight: 700; margin: 0.2rem 0 0.25rem; color: #0f172a; }
+    .station-badge { display: inline-block; background: #16a34a; color: #fff; padding: 0.14rem 0.5rem; border-radius: 999px; font-weight: 700; font-size: 0.76rem; margin-right: 0.35rem; }
+    .mode-pill { display: inline-block; background: #e2e8f0; color: #0f172a; padding: 0.14rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+
+    .actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin-bottom: 0.45rem; }
+    .actions-grid button { width: 100%; padding: 0.5rem 0.4rem; }
 
     .picto-container {
-      display: flex;
+      display: none;
       justify-content: center;
       align-items: center;
       background: #f1f5f9;
-      border-radius: 12px;
-      height: 150px;
-      margin: 0.75rem 0 1.25rem 0;
-      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      height: 108px;
+      margin: 0.35rem 0 0.5rem;
+      border: 1px solid #e2e8f0;
       overflow: hidden;
     }
-    .picto-container img { max-height: 120px; max-width: 90%; object-fit: contain; }
-    .picto-fallback { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; color: #475569; font-size: 0.85rem; }
+    .picto-container.visible { display: flex; }
+    .picto-container img { max-height: 94px; max-width: 92%; object-fit: contain; }
+    .picto-fallback { display: none; flex-direction: column; align-items: center; gap: 0.15rem; color: #475569; font-size: 0.78rem; }
 
-    .timer-box { display: none; margin: 1rem 0; padding: 0.9rem; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; align-items: center; justify-content: space-between; gap: 1rem; }
+    .timer-box {
+      display: none;
+      margin: 0.45rem 0;
+      padding: 0.55rem 0.7rem;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
     .timer-box.active { display: flex; }
-    .timer-value { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 0.5rem 0.4rem; border-bottom: 1px solid #eee; }
+    .timer-value { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    p { margin: 0.25rem 0; font-size: 0.88rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.35rem; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 0.3rem 0.25rem; border-bottom: 1px solid #f1f5f9; }
     th { color: #555; font-weight: 600; }
+    details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; list-style: none; display: flex; justify-content: space-between; align-items: center; }
   </style>
 </head>
-  
+
 <body>
-  <h1>WaldFit</h1>
+  <div class="topbar">
+    <h1>WaldFit</h1>
+    <span class="mode-pill" id="sessionModeBadge">Parcours-Modus</span>
+  </div>
 
   <div class="row">
     <label>Level:
@@ -56,40 +112,36 @@
     </label>
     <label>Modus:
       <select id="mode">
-        <option value="time" selected>Zeit-Test (Lauf 10s)</option>
-        <option value="gps">GPS (200m/Posten)</option>
+        <option value="time" selected>Zeit (10s)</option>
+        <option value="gps">GPS (200m)</option>
       </select>
     </label>
-    <label><input type="checkbox" id="voice" checked /> Sprachansage</label>
+    <label><input type="checkbox" id="voice" checked /> Sprache</label>
   </div>
 
-  <div class="row">
-    <button id="startBtn" disabled>WaldFit starten</button>
-    <button id="nextBtn" class="secondary" disabled>Posten erledigt / Weiter</button>
+  <div class="actions-grid">
+    <button id="startBtn" disabled>Start</button>
+    <button id="nextBtn" class="secondary" disabled>Weiter</button>
     <button id="stopBtn" class="secondary" disabled>Stopp</button>
   </div>
 
-  <div class="card" style="padding: 1rem 1.25rem;">
-    <div class="row" style="margin-bottom: 0.5rem;">
-      <strong style="font-size: 0.95rem;">Spot vor Ort – Übung direkt wählen:</strong>
-      <span class="mode-pill" id="sessionModeBadge">Parcours-Modus</span>
-    </div>
-    <div class="row" id="gearFilters" style="margin-bottom: 0.65rem;">
+  <div class="card">
+    <div class="row" id="gearFilters">
       <button type="button" class="chip active" data-gear="all">Alle</button>
       <button type="button" class="chip" data-gear="bench">Bank</button>
-      <button type="button" class="chip" data-gear="tree">Baum / Wand</button>
+      <button type="button" class="chip" data-gear="tree">Baum/Wand</button>
       <button type="button" class="chip" data-gear="curb">Bordstein</button>
       <button type="button" class="chip" data-gear="none">Ohne Gerät</button>
     </div>
     <div class="row" style="margin-bottom: 0;">
-      <select id="stationPicker" style="flex: 1; min-width: 220px;" disabled>
+      <select id="stationPicker" style="flex: 1; min-width: 180px;" disabled>
         <option value="">Station wählen…</option>
       </select>
-      <button type="button" id="openStationBtn" class="secondary" disabled>Übung starten</button>
+      <button type="button" id="openStationBtn" class="secondary" disabled>Spot starten</button>
     </div>
   </div>
 
-  <div id="status" class="muted">Lade WaldFit-Parcours…</div>
+  <div id="status" class="muted" style="margin: 0.35rem 0.15rem 0;">Lade WaldFit-Parcours…</div>
 
   <div class="card">
     <div>
@@ -98,21 +150,21 @@
     </div>
     <div class="big" id="title">WaldFit Parcours</div>
 
-    <div class="picto-container">
-      <img id="pictoImg" alt="WaldFit Übungs-Piktogramm" style="display:none;" />
+    <div class="picto-container" id="pictoWrap">
+      <img id="pictoImg" alt="WaldFit Übungs-Piktogramm" />
       <div id="pictoFallback" class="picto-fallback">
-        <svg viewBox="0 0 100 100" width="84" height="84" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 100 100" width="56" height="56" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="50" cy="20" r="7" fill="#0f172a" />
           <path d="M46 28 L55 34 L48 50 L58 68" />
           <path d="M50 40 L38 50 L32 66" />
           <path d="M52 50 L44 72 L54 82" />
           <path d="M48 28 L56 40 L64 46" />
         </svg>
-        <span id="pictoFallbackLabel">Bereit zum Start</span>
+        <span id="pictoFallbackLabel">Icon nicht verfügbar</span>
       </div>
     </div>
 
-    <p id="prescription">Wähle ein Level und klicke auf „WaldFit starten“ oder wähle direkt eine Übung vor Ort.</p>
+    <p id="prescription">Wähle einen Posten für das Icon oder starte den Parcours.</p>
 
     <div class="timer-box" id="timerBox">
       <div>
@@ -130,11 +182,13 @@
   </div>
 
   <div class="card">
-    <div class="row" style="justify-content: space-between; margin-bottom: 0;">
-      <h2 style="margin:0; font-size: 1.2rem;">WaldFit Trainingshistorie</h2>
-      <button id="clearHistoryBtn" type="button" class="secondary">Löschen</button>
-    </div>
-    <div id="historyContainer" class="muted" style="margin-top: 0.5rem;">Noch keine Einträge.</div>
+    <details id="historyDetails">
+      <summary>
+        <span>Historie</span>
+        <button id="clearHistoryBtn" type="button" class="secondary" style="padding: 0.25rem 0.55rem; font-size: 0.78rem;">Löschen</button>
+      </summary>
+      <div id="historyContainer" class="muted" style="margin-top: 0.4rem;">Noch keine Einträge.</div>
+    </details>
   </div>
 
 <script>
@@ -209,20 +263,21 @@ function populateStationPicker() {
     .map((s, idx) => ({ s, idx }))
     .filter(({ s }) => matchesGearFilter(s, activeGearFilter));
   picker.innerHTML = filtered.length
-    ? filtered.map(({ s, idx }) => `<option value="${idx}">Posten ${s.station}: ${s.title}</option>`).join("")
-    : `<option value="">Keine passende Station im Filter</option>`;
+    ? `<option value="">Station wählen…</option>` + filtered.map(({ s, idx }) => `<option value="${idx}">Posten ${s.station}: ${s.title}</option>`).join("")
+    : `<option value="">Keine passende Station</option>`;
   picker.disabled = filtered.length === 0;
-  el("openStationBtn").disabled = filtered.length === 0;
+  el("openStationBtn").disabled = true;
 }
 
 function updateModeBadge() {
   const badge = el("sessionModeBadge");
-  if (phase === "free_exercise") badge.textContent = "Spot-Modus (freie Wahl)";
+  if (phase === "free_exercise") badge.textContent = "Spot aktiv";
   else if (phase === "run" || phase === "exercise") badge.textContent = "Parcours aktiv";
   else badge.textContent = "Parcours-Modus";
 }
 
 function setStationIcon(iconPath, altText, fallbackLabel) {
+  const wrap = el("pictoWrap");
   const img = el("pictoImg");
   const fb = el("pictoFallback");
   el("pictoFallbackLabel").textContent = fallbackLabel;
@@ -231,10 +286,13 @@ function setStationIcon(iconPath, altText, fallbackLabel) {
 
   if (!iconPath || window.location.protocol === "file:") {
     img.removeAttribute("src");
-    img.style.display = "none";
-    fb.style.display = "flex";
+    wrap.classList.remove("visible");
+    fb.style.display = "none";
     return;
   }
+  wrap.classList.add("visible");
+  img.style.display = "none";
+  fb.style.display = "flex";
   img.onload = () => { img.style.display = "block"; fb.style.display = "none"; };
   img.onerror = () => { img.style.display = "none"; fb.style.display = "flex"; };
   img.alt = altText;
@@ -248,7 +306,7 @@ function applyParcoursData(data, sourceLabel) {
   SEGMENT_METERS = data?.parcours?.default_segment_meters || 200;
   document.title = `${data?.parcours?.app_name || "WaldFit"} – Outdoor-Parcours`;
   populateStationPicker();
-  el("status").textContent = `WaldFit bereit (${STATIONS.length} Posten · ${sourceLabel}).`;
+  el("status").textContent = `Bereit (${STATIONS.length} Posten · ${sourceLabel}).`;
   el("startBtn").disabled = false;
 }
 
@@ -257,9 +315,9 @@ async function loadParcours() {
     const res = await fetch("./parcours_15.json", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    applyParcoursData(data, "parcours_15.json");
+    applyParcoursData(data, "JSON");
   } catch (_) {
-    applyParcoursData(FALLBACK_PARCOURS, "Offline-Fallback");
+    applyParcoursData(FALLBACK_PARCOURS, "Offline");
   }
 }
 
@@ -301,10 +359,10 @@ function haversineMeters(a, b) {
 }
 
 function formatPrescription(p) {
-  if (p.type === "reps") return `${p.value} Wiederholungen`;
-  if (p.type === "reps_per_side") return `${p.value} Wiederholungen pro Seite`;
-  if (p.type === "time_per_side") return `${p.value} Sekunden pro Seite`;
-  return `${p.value} Sekunden`;
+  if (p.type === "reps") return `${p.value} Wdh.`;
+  if (p.type === "reps_per_side") return `${p.value} Wdh./Seite`;
+  if (p.type === "time_per_side") return `${p.value} s/Seite`;
+  return `${p.value} s`;
 }
 
 function stopExerciseTimer() {
@@ -316,10 +374,10 @@ function stopExerciseTimer() {
 
 function updateTimerUI() {
   el("timerValue").textContent = formatClock(exRemaining);
-  el("timerLabel").textContent = exNeedsTwoSides ? `Übungs-Timer (Seite ${exSide} von 2)` : "Übungs-Timer";
+  el("timerLabel").textContent = exNeedsTwoSides ? `Timer (Seite ${exSide}/2)` : "Timer";
 }
 
-function setupExerciseTimer(p) {
+function setupExerciseTimer(p, autoStart = true) {
   stopExerciseTimer();
   if (p.type === "time" || p.type === "time_per_side") {
     exTotalPerSide = p.value;
@@ -328,7 +386,7 @@ function setupExerciseTimer(p) {
     exNeedsTwoSides = p.type === "time_per_side";
     el("timerBox").classList.add("active");
     updateTimerUI();
-    startExerciseTimer();
+    if (autoStart) startExerciseTimer();
   } else {
     el("timerBox").classList.remove("active");
   }
@@ -395,17 +453,17 @@ function renderHistory() {
   container.innerHTML = `<table><thead><tr><th>Datum</th><th>Level</th><th>Modus</th><th>Posten</th><th>Dauer</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-function renderStation(s, level, isFreeSpot = false) {
+function renderStation(s, level, isFreeSpot = false, autoStartTimer = true) {
   const p = s.prescription[level];
-  el("badge").textContent = isFreeSpot ? `Spot · Posten ${s.station}` : `Posten ${s.station} von ${STATIONS.length}`;
-  el("meta").textContent = `Level: ${level.toUpperCase()}`;
+  el("badge").textContent = isFreeSpot ? `Spot · P${s.station}` : `P${s.station}/${STATIONS.length}`;
+  el("meta").textContent = `${level.toUpperCase()}`;
   el("title").textContent = s.title;
-  el("prescription").textContent = `Vorgabe: ${formatPrescription(p)} – ${s.summary}`;
+  el("prescription").textContent = `${formatPrescription(p)} – ${s.summary}`;
   el("cues").textContent = `Hinweise: ${s.cues.join(" · ")}`;
   el("alt").textContent = `Option: ${s.alternative_gear} | Ohne Gerät: ${s.fallback_no_gear}`;
   const padded = String(s.station).padStart(2, "0");
-  setStationIcon(s.icon || `assets/stations/station-${padded}.svg`, `WaldFit: ${s.title}`, `Posten ${s.station}: ${s.title}`);
-  setupExerciseTimer(p);
+  setStationIcon(s.icon || `assets/stations/station-${padded}.svg`, `WaldFit: ${s.title}`, `P${s.station}`);
+  setupExerciseTimer(p, autoStartTimer);
   updateModeBadge();
 }
 
@@ -430,17 +488,17 @@ function startRunPhase() {
 
   const s = STATIONS[index];
   const mode = el("mode").value;
-  const msg = `WaldFit: Laufabschnitt zu Posten ${s.station}: ${s.title}.`;
+  const msg = `Lauf zu Posten ${s.station}: ${s.title}.`;
   el("status").textContent = msg;
   speak(msg);
 
-  el("badge").textContent = "Laufen…";
-  el("meta").textContent = `Nächster Halt: Posten ${s.station}`;
+  el("badge").textContent = "Laufen";
+  el("meta").textContent = `Nächster: P${s.station}`;
   el("title").textContent = "Lauf-Phase";
   el("prescription").textContent = `Jogge locker zum nächsten Posten (ca. ${SEGMENT_METERS} m).`;
-  el("cues").textContent = "Achte auf deine Laufhaltung und Atmung.";
+  el("cues").textContent = "Aufrechte Haltung, ruhige Atmung.";
   el("alt").textContent = "";
-  setStationIcon(null, "WaldFit Laufabschnitt", "Laufabschnitt");
+  setStationIcon(null, "", "");
 
   if (mode === "time") {
     runTimer = setTimeout(enterExercisePhase, TEST_RUN_MS);
@@ -450,7 +508,7 @@ function startRunPhase() {
         if (lastPos) segmentDist += haversineMeters(lastPos, pos.coords);
         lastPos = pos.coords;
         const left = Math.max(0, Math.round(SEGMENT_METERS - segmentDist));
-        el("status").textContent = `Lauf zu Posten ${s.station}: noch ca. ${left} m`;
+        el("status").textContent = `Lauf zu P${s.station}: noch ca. ${left} m`;
         if (segmentDist >= SEGMENT_METERS) enterExercisePhase();
       },
       (err) => { el("status").textContent = `GPS-Fehler: ${err.message}`; },
@@ -464,25 +522,39 @@ function enterExercisePhase() {
   clearTracking();
   const s = STATIONS[index];
   const level = el("level").value;
-  renderStation(s, level, false);
+  renderStation(s, level, false, true);
   el("nextBtn").disabled = false;
-  const msg = `Posten ${s.station} erreicht: ${s.title}. ${formatPrescription(s.prescription[level])}.`;
+  const msg = `Posten ${s.station}: ${s.title}. ${formatPrescription(s.prescription[level])}.`;
   el("status").textContent = msg;
   speak(msg);
 }
 
+function previewSelectedStation() {
+  const raw = el("stationPicker").value;
+  const pickedIdx = Number(raw);
+  if (raw === "" || Number.isNaN(pickedIdx) || !STATIONS[pickedIdx]) {
+    el("openStationBtn").disabled = true;
+    return;
+  }
+  el("openStationBtn").disabled = false;
+  if (phase === "idle") {
+    index = pickedIdx;
+    renderStation(STATIONS[pickedIdx], el("level").value, true, false);
+  }
+}
+
 function startSelectedStation() {
   const pickedIdx = Number(el("stationPicker").value);
-  if (Number.isNaN(pickedIdx) || !STATIONS[pickedIdx]) return;
+  if (el("stationPicker").value === "" || Number.isNaN(pickedIdx) || !STATIONS[pickedIdx]) return;
   clearTracking();
   if (!workoutStartMs) workoutStartMs = Date.now();
   index = pickedIdx;
   phase = "free_exercise";
   freeStationsDone += 1;
   const s = STATIONS[index];
-  renderStation(s, el("level").value, true);
+  renderStation(s, el("level").value, true, true);
   el("startBtn").disabled = false;
-  el("startBtn").textContent = "Parcours ab hier fortsetzen";
+  el("startBtn").textContent = "Ab hier weiter";
   el("nextBtn").disabled = false;
   el("stopBtn").disabled = false;
   const msg = `Spot gewählt: Posten ${s.station}, ${s.title}.`;
@@ -496,7 +568,7 @@ function stopAll() {
   stopExerciseTimer();
   window.speechSynthesis?.cancel();
   el("startBtn").disabled = false;
-  el("startBtn").textContent = "WaldFit starten";
+  el("startBtn").textContent = "Start";
   el("nextBtn").disabled = true;
   el("stopBtn").disabled = true;
   updateModeBadge();
@@ -511,12 +583,19 @@ document.querySelectorAll("#gearFilters .chip").forEach((btn) => {
   });
 });
 
+el("stationPicker").addEventListener("change", previewSelectedStation);
 el("openStationBtn").addEventListener("click", startSelectedStation);
+
+el("level").addEventListener("change", () => {
+  if (STATIONS[index] && (phase === "free_exercise" || phase === "exercise" || (phase === "idle" && el("stationPicker").value !== ""))) {
+    renderStation(STATIONS[index], el("level").value, phase === "free_exercise" || phase === "idle", phase !== "idle");
+  }
+});
 
 el("startBtn").addEventListener("click", () => {
   if (phase === "free_exercise") {
     index = Math.min(index + 1, STATIONS.length - 1);
-    el("startBtn").textContent = "WaldFit starten";
+    el("startBtn").textContent = "Start";
     el("stopBtn").disabled = false;
     startRunPhase();
     return;
@@ -524,7 +603,7 @@ el("startBtn").addEventListener("click", () => {
   index = 0;
   freeStationsDone = 0;
   workoutStartMs = Date.now();
-  el("startBtn").textContent = "WaldFit starten";
+  el("startBtn").textContent = "Start";
   el("startBtn").disabled = true;
   el("stopBtn").disabled = false;
   startRunPhase();
@@ -534,7 +613,7 @@ el("nextBtn").addEventListener("click", () => {
   if (phase === "free_exercise") {
     const durationSec = Math.max(1, Math.round((Date.now() - workoutStartMs) / 1000));
     saveWorkoutToHistory({ finishedAt: new Date().toISOString(), level: el("level").value, mode: "spot", stations: freeStationsDone, durationSec });
-    el("status").textContent = `Spot-Übung gespeichert (${freeStationsDone} gewählt).`;
+    el("status").textContent = `Spot gespeichert (${freeStationsDone}).`;
     stopExerciseTimer();
     el("timerBox").classList.remove("active");
     phase = "idle";
@@ -549,7 +628,7 @@ el("nextBtn").addEventListener("click", () => {
     workoutStartMs = null;
     stopAll();
     el("timerBox").classList.remove("active");
-    el("status").textContent = `WaldFit-Parcours abgeschlossen! Gesamtdauer: ${formatClock(durationSec)}`;
+    el("status").textContent = `Parcours fertig (${formatClock(durationSec)}).`;
     speak("WaldFit Parcours abgeschlossen. Stark gemacht!");
     return;
   }
@@ -569,17 +648,23 @@ el("stopBtn").addEventListener("click", () => {
 
 el("timerToggleBtn").addEventListener("click", () => { if (exRunning) stopExerciseTimer(); else startExerciseTimer(); });
 el("timerResetBtn").addEventListener("click", () => { stopExerciseTimer(); exSide = 1; exRemaining = exTotalPerSide; updateTimerUI(); });
-el("clearHistoryBtn").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LEGACY_STORAGE_KEY); renderHistory(); });
+el("clearHistoryBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(LEGACY_STORAGE_KEY);
+  renderHistory();
+});
 
 renderHistory();
 loadParcours();
 </script>
-  <script>
+<script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     });
   }
-</script>hab 
+</script>
 </body>
 </html>
