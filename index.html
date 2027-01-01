@@ -302,4 +302,276 @@ function haversineMeters(a, b) {
 function formatPrescription(p) {
   if (p.type === "reps") return `${p.value} Wiederholungen`;
   if (p.type === "reps_per_side") return `${p.value} Wiederholungen pro Seite`;
-  if
+  if (p.type === "time_per_side") return `${p.value} Sekunden pro Seite`;
+  return `${p.value} Sekunden`;
+}
+
+function stopExerciseTimer() {
+  clearInterval(exInterval);
+  exInterval = null;
+  exRunning = false;
+  el("timerToggleBtn").textContent = "Start";
+}
+
+function updateTimerUI() {
+  el("timerValue").textContent = formatClock(exRemaining);
+  el("timerLabel").textContent = exNeedsTwoSides ? `Übungs-Timer (Seite ${exSide} von 2)` : "Übungs-Timer";
+}
+
+function setupExerciseTimer(p) {
+  stopExerciseTimer();
+  if (p.type === "time" || p.type === "time_per_side") {
+    exTotalPerSide = p.value;
+    exRemaining = p.value;
+    exSide = 1;
+    exNeedsTwoSides = p.type === "time_per_side";
+    el("timerBox").classList.add("active");
+    updateTimerUI();
+    startExerciseTimer();
+  } else {
+    el("timerBox").classList.remove("active");
+  }
+}
+
+function startExerciseTimer() {
+  if (exRunning || exRemaining <= 0) return;
+  exRunning = true;
+  el("timerToggleBtn").textContent = "Pause";
+  exInterval = setInterval(() => {
+    exRemaining -= 1;
+    if (exRemaining > 0 && exRemaining <= 3) beep(700, 0.1);
+    if (exRemaining <= 0) {
+      if (exNeedsTwoSides && exSide === 1) {
+        exSide = 2;
+        exRemaining = exTotalPerSide;
+        beep(980, 0.25);
+        speak("Seitenwechsel!");
+        updateTimerUI();
+        return;
+      }
+      stopExerciseTimer();
+      exRemaining = 0;
+      updateTimerUI();
+      beep(1100, 0.35);
+      speak("Zeit abgelaufen!");
+      return;
+    }
+    updateTimerUI();
+  }, 1000);
+}
+
+function loadHistory() {
+  try {
+    const current = localStorage.getItem(STORAGE_KEY);
+    if (current !== null) return JSON.parse(current || "[]");
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy !== null) {
+      localStorage.setItem(STORAGE_KEY, legacy);
+      return JSON.parse(legacy || "[]");
+    }
+    return [];
+  } catch { return []; }
+}
+
+function saveWorkoutToHistory(entry) {
+  const list = loadHistory();
+  list.unshift(entry);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 30)));
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = loadHistory();
+  const container = el("historyContainer");
+  if (!list.length) {
+    container.innerHTML = `<span class="muted">Noch keine Einträge.</span>`;
+    return;
+  }
+  const rows = list.map((w) => {
+    const dt = new Date(w.finishedAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
+    return `<tr><td>${dt}</td><td>${w.level}</td><td>${w.mode.toUpperCase()}</td><td>${w.stations}</td><td>${formatClock(w.durationSec)}</td></tr>`;
+  }).join("");
+  container.innerHTML = `<table><thead><tr><th>Datum</th><th>Level</th><th>Modus</th><th>Posten</th><th>Dauer</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderStation(s, level, isFreeSpot = false) {
+  const p = s.prescription[level];
+  el("badge").textContent = isFreeSpot ? `Spot · Posten ${s.station}` : `Posten ${s.station} von ${STATIONS.length}`;
+  el("meta").textContent = `Level: ${level.toUpperCase()}`;
+  el("title").textContent = s.title;
+  el("prescription").textContent = `Vorgabe: ${formatPrescription(p)} – ${s.summary}`;
+  el("cues").textContent = `Hinweise: ${s.cues.join(" · ")}`;
+  el("alt").textContent = `Option: ${s.alternative_gear} | Ohne Gerät: ${s.fallback_no_gear}`;
+  const padded = String(s.station).padStart(2, "0");
+  setStationIcon(s.icon || `assets/stations/station-${padded}.svg`, `WaldFit: ${s.title}`, `Posten ${s.station}: ${s.title}`);
+  setupExerciseTimer(p);
+  updateModeBadge();
+}
+
+function clearTracking() {
+  clearTimeout(runTimer);
+  runTimer = null;
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+}
+
+function startRunPhase() {
+  phase = "run";
+  clearTracking();
+  stopExerciseTimer();
+  el("timerBox").classList.remove("active");
+  segmentDist = 0;
+  lastPos = null;
+  el("nextBtn").disabled = true;
+  updateModeBadge();
+
+  const s = STATIONS[index];
+  const mode = el("mode").value;
+  const msg = `WaldFit: Laufabschnitt zu Posten ${s.station}: ${s.title}.`;
+  el("status").textContent = msg;
+  speak(msg);
+
+  el("badge").textContent = "Laufen…";
+  el("meta").textContent = `Nächster Halt: Posten ${s.station}`;
+  el("title").textContent = "Lauf-Phase";
+  el("prescription").textContent = `Jogge locker zum nächsten Posten (ca. ${SEGMENT_METERS} m).`;
+  el("cues").textContent = "Achte auf deine Laufhaltung und Atmung.";
+  el("alt").textContent = "";
+  setStationIcon(null, "WaldFit Laufabschnitt", "Laufabschnitt");
+
+  if (mode === "time") {
+    runTimer = setTimeout(enterExercisePhase, TEST_RUN_MS);
+  } else if ("geolocation" in navigator) {
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (lastPos) segmentDist += haversineMeters(lastPos, pos.coords);
+        lastPos = pos.coords;
+        const left = Math.max(0, Math.round(SEGMENT_METERS - segmentDist));
+        el("status").textContent = `Lauf zu Posten ${s.station}: noch ca. ${left} m`;
+        if (segmentDist >= SEGMENT_METERS) enterExercisePhase();
+      },
+      (err) => { el("status").textContent = `GPS-Fehler: ${err.message}`; },
+      { enableHighAccuracy: true, maximumAge: 2000 }
+    );
+  }
+}
+
+function enterExercisePhase() {
+  phase = "exercise";
+  clearTracking();
+  const s = STATIONS[index];
+  const level = el("level").value;
+  renderStation(s, level, false);
+  el("nextBtn").disabled = false;
+  const msg = `Posten ${s.station} erreicht: ${s.title}. ${formatPrescription(s.prescription[level])}.`;
+  el("status").textContent = msg;
+  speak(msg);
+}
+
+function startSelectedStation() {
+  const pickedIdx = Number(el("stationPicker").value);
+  if (Number.isNaN(pickedIdx) || !STATIONS[pickedIdx]) return;
+  clearTracking();
+  if (!workoutStartMs) workoutStartMs = Date.now();
+  index = pickedIdx;
+  phase = "free_exercise";
+  freeStationsDone += 1;
+  const s = STATIONS[index];
+  renderStation(s, el("level").value, true);
+  el("startBtn").disabled = false;
+  el("startBtn").textContent = "Parcours ab hier fortsetzen";
+  el("nextBtn").disabled = false;
+  el("stopBtn").disabled = false;
+  const msg = `Spot gewählt: Posten ${s.station}, ${s.title}.`;
+  el("status").textContent = msg;
+  speak(msg);
+}
+
+function stopAll() {
+  phase = "idle";
+  clearTracking();
+  stopExerciseTimer();
+  window.speechSynthesis?.cancel();
+  el("startBtn").disabled = false;
+  el("startBtn").textContent = "WaldFit starten";
+  el("nextBtn").disabled = true;
+  el("stopBtn").disabled = true;
+  updateModeBadge();
+}
+
+document.querySelectorAll("#gearFilters .chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#gearFilters .chip").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeGearFilter = btn.dataset.gear;
+    populateStationPicker();
+  });
+});
+
+el("openStationBtn").addEventListener("click", startSelectedStation);
+
+el("startBtn").addEventListener("click", () => {
+  if (phase === "free_exercise") {
+    index = Math.min(index + 1, STATIONS.length - 1);
+    el("startBtn").textContent = "WaldFit starten";
+    el("stopBtn").disabled = false;
+    startRunPhase();
+    return;
+  }
+  index = 0;
+  freeStationsDone = 0;
+  workoutStartMs = Date.now();
+  el("startBtn").textContent = "WaldFit starten";
+  el("startBtn").disabled = true;
+  el("stopBtn").disabled = false;
+  startRunPhase();
+});
+
+el("nextBtn").addEventListener("click", () => {
+  if (phase === "free_exercise") {
+    const durationSec = Math.max(1, Math.round((Date.now() - workoutStartMs) / 1000));
+    saveWorkoutToHistory({ finishedAt: new Date().toISOString(), level: el("level").value, mode: "spot", stations: freeStationsDone, durationSec });
+    el("status").textContent = `Spot-Übung gespeichert (${freeStationsDone} gewählt).`;
+    stopExerciseTimer();
+    el("timerBox").classList.remove("active");
+    phase = "idle";
+    updateModeBadge();
+    return;
+  }
+  if (phase !== "exercise") return;
+  index += 1;
+  if (index >= STATIONS.length) {
+    const durationSec = Math.max(1, Math.round((Date.now() - workoutStartMs) / 1000));
+    saveWorkoutToHistory({ finishedAt: new Date().toISOString(), level: el("level").value, mode: el("mode").value, stations: STATIONS.length, durationSec });
+    workoutStartMs = null;
+    stopAll();
+    el("timerBox").classList.remove("active");
+    el("status").textContent = `WaldFit-Parcours abgeschlossen! Gesamtdauer: ${formatClock(durationSec)}`;
+    speak("WaldFit Parcours abgeschlossen. Stark gemacht!");
+    return;
+  }
+  startRunPhase();
+});
+
+el("stopBtn").addEventListener("click", () => {
+  if (phase === "free_exercise" && workoutStartMs) {
+    const durationSec = Math.max(1, Math.round((Date.now() - workoutStartMs) / 1000));
+    saveWorkoutToHistory({ finishedAt: new Date().toISOString(), level: el("level").value, mode: "spot", stations: freeStationsDone, durationSec });
+  }
+  workoutStartMs = null;
+  stopAll();
+  el("timerBox").classList.remove("active");
+  el("status").textContent = "Gestoppt.";
+});
+
+el("timerToggleBtn").addEventListener("click", () => { if (exRunning) stopExerciseTimer(); else startExerciseTimer(); });
+el("timerResetBtn").addEventListener("click", () => { stopExerciseTimer(); exSide = 1; exRemaining = exTotalPerSide; updateTimerUI(); });
+el("clearHistoryBtn").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LEGACY_STORAGE_KEY); renderHistory(); });
+
+renderHistory();
+loadParcours();
+</script>
+</body>
+</html>
