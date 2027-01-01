@@ -1,0 +1,311 @@
+{
+  "parcours": {
+    "id": "waldfit_15_v1",
+    "app_name": "WaldFit",
+    "title": "WaldFit – Outdoor-Parcours (15 Posten)",
+    "default_segment_meters": 200,
+    "default_segment_seconds": 90,
+    "stations": [
+      {
+        "station": 1,
+        "category": "warmup",
+        "title": "Schulterkreisen",
+        "icon": "assets/stations/station-01.svg",
+        "summary": "Lockert Schultergürtel und Brustwirbelsäule.",
+        "cues": [
+          "Schultern tief halten",
+          "Kreise langsam vergrößern",
+          "Richtungswechsel nach der Hälfte"
+        ],
+        "prescription": {
+          "easy": { "type": "time", "value": 30 },
+          "medium": { "type": "time", "value": 45 },
+          "hard": { "type": "time", "value": 60 }
+        },
+        "gear": "none",
+        "alternative_gear": "Mit leichten Ästen oder Trinkflaschen in den Händen",
+        "fallback_no_gear": "Armschwünge im Wechsel vor und zurück"
+      },
+      {
+        "station": 2,
+        "category": "warmup",
+        "title": "Rumpfrotation im Stehen",
+        "icon": "assets/stations/station-02.svg",
+        "summary": "Mobilisiert die Wirbelsäule für den Lauf.",
+        "cues": [
+          "Hüfte bleibt möglichst stabil",
+          "Blick folgt den Händen",
+          "Gleichmäßig atmen"
+        ],
+        "prescription": {
+          "easy": { "type": "time", "value": 30 },
+          "medium": { "type": "time", "value": 45 },
+          "hard": { "type": "time", "value": 60 }
+        },
+        "gear": "none",
+        "alternative_gear": "Mit Rucksack vor der Brust",
+        "fallback_no_gear": "Arme locker mitschwingen lassen"
+      },
+      {
+        "station": 3,
+        "category": "mobility",
+        "title": "Wadendehnung",
+        "icon": "assets/stations/station-03.svg",
+        "summary": "Dehnt Wadenmuskulatur und Achillessehne nach dem ersten Einlaufen.",
+        "cues": [
+          "Ferse fest am Boden",
+          "Vorderes Knie leicht gebeugt",
+          "Seitenwechsel"
+        ],
+        "prescription": {
+          "easy": { "type": "time_per_side", "value": 20 },
+          "medium": { "type": "time_per_side", "value": 30 },
+          "hard": { "type": "time_per_side", "value": 40 }
+        },
+        "gear": "wall_or_tree",
+        "alternative_gear": "Fußspitze an Bordstein, Baum oder Wand abstützen",
+        "fallback_no_gear": "Ausfallschritt-Dehnung frei im Stand"
+      },
+      {
+        "station": 4,
+        "category": "strength_legs",
+        "title": "Kniebeugen (Squats)",
+        "icon": "assets/stations/station-04.svg",
+        "summary": "Basisübung für Oberschenkel und Gesäß.",
+        "cues": [
+          "Gesäß nach hinten schieben",
+          "Knie folgen den Fußspitzen",
+          "Brustkorb aufrecht"
+        ],
+        "prescription": {
+          "easy": { "type": "reps", "value": 10 },
+          "medium": { "type": "reps", "value": 16 },
+          "hard": { "type": "reps", "value": 22 }
+        },
+        "gear": "none",
+        "alternative_gear": "Box-Squats an einer Parkbank",
+        "fallback_no_gear": "Halbe Kniebeugen mit ruhigem Tempo"
+      },
+      {
+        "station": 5,
+        "category": "strength_upper",
+        "title": "Liegestütze",
+        "icon": "assets/stations/station-05.svg",
+        "summary": "Kräftigt Brust, vordere Schulter und Trizeps.",
+        "cues": [
+          "Körper als Brett",
+          "Ellbogen ca. 45° zum Rumpf",
+          "Spannung im Gesäß"
+        ],
+        "prescription": {
+          "easy": { "type": "reps", "value": 6 },
+          "medium": { "type": "reps", "value": 12 },
+          "hard": { "type": "reps", "value": 18 }
+        },
+        "gear": "none",
+        "alternative_gear": "Schräge Liegestütze an Banklehne (leichter) oder Füße erhöht (schwerer)",
+        "fallback_no_gear": "Liegestütze an Wand oder auf den Knien"
+      },
+      {
+        "station": 6,
+        "category": "cardio",
+        "title": "Hampelmänner (Jumping Jacks)",
+        "icon": "assets/stations/station-06.svg",
+        "summary": "Hebt Puls und Koordination.",
+        "cues": [
+          "Weich auf den Vorfuß landen",
+          "Arme sauber strecken",
+          "Gleichmäßiger Rhythmus"
+        ],
+        "prescription": {
+          "easy": { "type": "time", "value": 30 },
+          "medium": { "type": "time", "value": 45 },
+          "hard": { "type": "time", "value": 60 }
+        },
+        "gear": "none",
+        "alternative_gear": "Seilspringen (falls Seil dabei)",
+        "fallback_no_gear": "Step-Jacks ohne Sprung"
+      },
+      {
+        "station": 7,
+        "category": "strength_core",
+        "title": "Unterarmstütz (Plank)",
+        "icon": "assets/stations/station-07.svg",
+        "summary": "Stabile Rumpfspannung für Laufökonomie.",
+        "cues": [
+          "Ellbogen unter den Schultern",
+          "Becken nicht durchhängen lassen",
+          "Ruhig weiteratmen"
+        ],
+        "prescription": {
+          "easy": { "type": "time", "value": 25 },
+          "medium": { "type": "time", "value": 45 },
+          "hard": { "type": "time", "value": 65 }
+        },
+        "gear": "none",
+        "alternative_gear": "Plank mit Füßen auf einer Bank",
+        "fallback_no_gear": "Knieliegestütz-Plank oder erhöht an Bank"
+      },
+      {
+        "station": 8,
+        "category": "strength_legs",
+        "title": "Ausfallschritte (Lunges)",
+        "icon": "assets/stations/station-08.svg",
+        "summary": "Einbeinige Kraft und Balance.",
+        "cues": [
+          "Oberkörper aufrecht",
+          "Vorderes Knie stabil",
+          "Kontrolliert absetzen"
+        ],
+        "prescription": {
+          "easy": { "type": "reps_per_side", "value": 6 },
+          "medium": { "type": "reps_per_side", "value": 10 },
+          "hard": { "type": "reps_per_side", "value": 14 }
+        },
+        "gear": "none",
+        "alternative_gear": "Bulgarian Split Squats mit hinterem Fuß auf Bank",
+        "fallback_no_gear": "Reverse Lunges (Schritt nach hinten)"
+      },
+      {
+        "station": 9,
+        "category": "strength_upper",
+        "title": "Trizeps-Dips",
+        "icon": "assets/stations/station-09.svg",
+        "summary": "Kräftigt Armrückseite und Schulter.",
+        "cues": [
+          "Hüfte nah an der Kante",
+          "Schultern weg von den Ohren",
+          "Nicht zu tief absenken"
+        ],
+        "prescription": {
+          "easy": { "type": "reps", "value": 8 },
+          "medium": { "type": "reps", "value": 14 },
+          "hard": { "type": "reps", "value": 20 }
+        },
+        "gear": "bench_or_curb",
+        "alternative_gear": "Dips an Parkbank (Beine gebeugt = leichter, gestreckt = schwerer)",
+        "fallback_no_gear": "Enge Liegestütze oder Überkopf-Trizepsdrücken mit Rucksack"
+      },
+      {
+        "station": 10,
+        "category": "strength_core",
+        "title": "Superman / Rückenheben",
+        "icon": "assets/stations/station-10.svg",
+        "summary": "Kräftigt Rückenstrecker und Gesäß.",
+        "cues": [
+          "Nacken in Verlängerung",
+          "Sanft anheben, nicht reißen",
+          "2 Sekunden halten"
+        ],
+        "prescription": {
+          "easy": { "type": "reps", "value": 10 },
+          "medium": { "type": "reps", "value": 15 },
+          "hard": { "type": "reps", "value": 20 }
+        },
+        "gear": "none",
+        "alternative_gear": "Rückenstrecker auf einer Bank (falls sicher fixierbar)",
+        "fallback_no_gear": "Bird-Dog im Vierfüßlerstand"
+      },
+      {
+        "station": 11,
+        "category": "cardio",
+        "title": "Skippings / Kniehebelauf",
+        "icon": "assets/stations/station-11.svg",
+        "summary": "Schnelle Frequenz und Hüftbeuger-Aktivierung.",
+        "cues": [
+          "Arme aktiv mitnehmen",
+          "Kurze Bodenkontaktzeit",
+          "Aufrechte Haltung"
+        ],
+        "prescription": {
+          "easy": { "type": "time", "value": 25 },
+          "medium": { "type": "time", "value": 40 },
+          "hard": { "type": "time", "value": 55 }
+        },
+        "gear": "none",
+        "alternative_gear": "Treppenläufe (falls vorhanden)",
+        "fallback_no_gear": "Zügiges Gehen mit Kniehub"
+      },
+      {
+        "station": 12,
+        "category": "strength_core",
+        "title": "Seitstütz (Side Plank)",
+        "icon": "assets/stations/station-12.svg",
+        "summary": "Schräge Bauchmuskulatur und Beckenstabilität.",
+        "cues": [
+          "Schulter über Ellbogen",
+          "Hüfte hochdrücken",
+          "Körper in einer Linie"
+        ],
+        "prescription": {
+          "easy": { "type": "time_per_side", "value": 20 },
+          "medium": { "type": "time_per_side", "value": 30 },
+          "hard": { "type": "time_per_side", "value": 45 }
+        },
+        "gear": "none",
+        "alternative_gear": "Seitstütz mit oberem Bein auf Bank",
+        "fallback_no_gear": "Seitstütz auf dem unteren Knie"
+      },
+      {
+        "station": 13,
+        "category": "strength_legs",
+        "title": "Wadenheben",
+        "icon": "assets/stations/station-13.svg",
+        "summary": "Stabilisiert Sprunggelenk und Achillessehne.",
+        "cues": [
+          "Oben kurz halten",
+          "Langsam ablassen",
+          "Kein Wippen"
+        ],
+        "prescription": {
+          "easy": { "type": "reps", "value": 15 },
+          "medium": { "type": "reps", "value": 22 },
+          "hard": { "type": "reps_per_side", "value": 15 }
+        },
+        "gear": "curb_or_step",
+        "alternative_gear": "An Bordsteinkante oder Treppe mit voller Amplitude",
+        "fallback_no_gear": "Auf ebenem Boden mit Pause am höchsten Punkt"
+      },
+      {
+        "station": 14,
+        "category": "cardio",
+        "title": "Burpees (kontrolliert)",
+        "icon": "assets/stations/station-14.svg",
+        "summary": "Ganzkörper-Finisher für Ausdauer.",
+        "cues": [
+          "Sauber in den Stütz",
+          "Rumpf fest",
+          "Tempo kontrollieren statt hetzen"
+        ],
+        "prescription": {
+          "easy": { "type": "reps", "value": 5 },
+          "medium": { "type": "reps", "value": 10 },
+          "hard": { "type": "reps", "value": 15 }
+        },
+        "gear": "none",
+        "alternative_gear": "Sprawl ohne Liegestütz",
+        "fallback_no_gear": "Squat-to-Reach (ohne Sprung oder Bodenkontakt)"
+      },
+      {
+        "station": 15,
+        "category": "mobility",
+        "title": "Cool-Down: Vorbeuge & Schulteröffner",
+        "icon": "assets/stations/station-15.svg",
+        "summary": "Senkt Puls und löst Spannung in Rückseite und Brust.",
+        "cues": [
+          "Knie leicht gebeugt lassen",
+          "Tief in den Bauch atmen",
+          "Langsam aufrichten"
+        ],
+        "prescription": {
+          "easy": { "type": "time", "value": 40 },
+          "medium": { "type": "time", "value": 60 },
+          "hard": { "type": "time", "value": 75 }
+        },
+        "gear": "none",
+        "alternative_gear": "Hände an Baumstamm für Brustdehnung",
+        "fallback_no_gear": "Hände hinter dem Rücken verschränken und sanft heben"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "parcours": {
+    "id": "waldfit_15_v1",
+    "app_name": "WaldFit",
+    "title": "WaldFit – Outdoor-Parcours (15 Posten)",
+    "default_segment_meters": 200,
+    "default_segment_seconds": 90,
+    "stations": [
+      {
+        "station": 1,
+        "category": "warmup",
+        "title": "Schulterkreisen",
+        "icon": "assets/stations/station-01.svg",
+        "summary": "Lockert Schultergürtel und Brustwirbelsäule.",
+        "cues": ["Schultern tief halten", "Kreise langsam vergrößern", "Richtungswechsel nach der Hälfte"],
+        "prescription": {
+          "easy": { "type": "time", "value": 30 },
+          "medium": { "type": "time", "value": 45 },
+          "hard": { "type": "time", "value": 60 }
+        },
+        "gear": "none",
+        "alternative_gear": "Mit leichten Ästen oder Trinkflaschen in den Händen",
+        "fallback_no_gear": "Armschwünge im Wechsel vor und zurück"
+      }
+    ]
+  }
+}

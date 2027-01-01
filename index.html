@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="apple-mobile-web-app-title" content="WaldFit" />
+  <title>WaldFit – Outdoor-Parcours</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 660px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #111; background: #f8fafc; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+    .card { border: 1px solid #e2e8f0; border-radius: 16px; padding: 1.5rem; margin-top: 1rem; background: #fff; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
+    button { padding: 0.65rem 1.1rem; border-radius: 10px; border: 1px solid #0f172a; background: #0f172a; color: #fff; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+    button.secondary { background: #fff; color: #0f172a; border-color: #cbd5e1; }
+    button.chip { padding: 0.35rem 0.75rem; font-size: 0.85rem; border-radius: 999px; background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+    button.chip.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    select { padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 0.95rem; }
+    .muted { color: #64748b; font-size: 0.92rem; }
+    .big { font-size: 1.8rem; font-weight: 700; margin: 0.35rem 0; color: #0f172a; }
+    .station-badge { display: inline-block; background: #16a34a; color: #fff; padding: 0.2rem 0.6rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem; margin-right: 0.5rem; }
+    .mode-pill { display: inline-block; background: #e2e8f0; color: #0f172a; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+
+    .picto-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f1f5f9;
+      border-radius: 12px;
+      height: 150px;
+      margin: 0.75rem 0 1.25rem 0;
+      border: 1px dashed #cbd5e1;
+      overflow: hidden;
+    }
+    .picto-container img { max-height: 120px; max-width: 90%; object-fit: contain; }
+    .picto-fallback { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; color: #475569; font-size: 0.85rem; }
+
+    .timer-box { display: none; margin: 1rem 0; padding: 0.9rem; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; align-items: center; justify-content: space-between; gap: 1rem; }
+    .timer-box.active { display: flex; }
+    .timer-value { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.5rem 0.4rem; border-bottom: 1px solid #eee; }
+    th { color: #555; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>WaldFit</h1>
+
+  <div class="row">
+    <label>Level:
+      <select id="level">
+        <option value="easy">Leicht</option>
+        <option value="medium" selected>Mittel</option>
+        <option value="hard">Schwer</option>
+      </select>
+    </label>
+    <label>Modus:
+      <select id="mode">
+        <option value="time" selected>Zeit-Test (Lauf 10s)</option>
+        <option value="gps">GPS (200m/Posten)</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="voice" checked /> Sprachansage</label>
+  </div>
+
+  <div class="row">
+    <button id="startBtn" disabled>WaldFit starten</button>
+    <button id="nextBtn" class="secondary" disabled>Posten erledigt / Weiter</button>
+    <button id="stopBtn" class="secondary" disabled>Stopp</button>
+  </div>
+
+  <div class="card" style="padding: 1rem 1.25rem;">
+    <div class="row" style="margin-bottom: 0.5rem;">
+      <strong style="font-size: 0.95rem;">Spot vor Ort – Übung direkt wählen:</strong>
+      <span class="mode-pill" id="sessionModeBadge">Parcours-Modus</span>
+    </div>
+    <div class="row" id="gearFilters" style="margin-bottom: 0.65rem;">
+      <button type="button" class="chip active" data-gear="all">Alle</button>
+      <button type="button" class="chip" data-gear="bench">Bank</button>
+      <button type="button" class="chip" data-gear="tree">Baum / Wand</button>
+      <button type="button" class="chip" data-gear="curb">Bordstein</button>
+      <button type="button" class="chip" data-gear="none">Ohne Gerät</button>
+    </div>
+    <div class="row" style="margin-bottom: 0;">
+      <select id="stationPicker" style="flex: 1; min-width: 220px;" disabled>
+        <option value="">Station wählen…</option>
+      </select>
+      <button type="button" id="openStationBtn" class="secondary" disabled>Übung starten</button>
+    </div>
+  </div>
+
+  <div id="status" class="muted">Lade WaldFit-Parcours…</div>
+
+  <div class="card">
+    <div>
+      <span class="station-badge" id="badge">Bereit</span>
+      <span class="muted" id="meta">–</span>
+    </div>
+    <div class="big" id="title">WaldFit Parcours</div>
+
+    <div class="picto-container">
+      <img id="pictoImg" alt="WaldFit Übungs-Piktogramm" style="display:none;" />
+      <div id="pictoFallback" class="picto-fallback">
+        <svg viewBox="0 0 100 100" width="84" height="84" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="50" cy="20" r="7" fill="#0f172a" />
+          <path d="M46 28 L55 34 L48 50 L58 68" />
+          <path d="M50 40 L38 50 L32 66" />
+          <path d="M52 50 L44 72 L54 82" />
+          <path d="M48 28 L56 40 L64 46" />
+        </svg>
+        <span id="pictoFallbackLabel">Bereit zum Start</span>
+      </div>
+    </div>
+
+    <p id="prescription">Wähle ein Level und klicke auf „WaldFit starten“ oder wähle direkt eine Übung vor Ort.</p>
+
+    <div class="timer-box" id="timerBox">
+      <div>
+        <div class="muted" id="timerLabel">Übungs-Timer</div>
+        <div class="timer-value" id="timerValue">00:00</div>
+      </div>
+      <div class="row" style="margin:0;">
+        <button id="timerToggleBtn" type="button">Pause</button>
+        <button id="timerResetBtn" type="button" class="secondary">Reset</button>
+      </div>
+    </div>
+
+    <p id="cues" class="muted"></p>
+    <p id="alt" class="muted"></p>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between; margin-bottom: 0;">
+      <h2 style="margin:0; font-size: 1.2rem;">WaldFit Trainingshistorie</h2>
+      <button id="clearHistoryBtn" type="button" class="secondary">Löschen</button>
+    </div>
+    <div id="historyContainer" class="muted" style="margin-top: 0.5rem;">Noch keine Einträge.</div>
+  </div>
+
+<script>
+const STORAGE_KEY = "waldfit_history_v1";
+const LEGACY_STORAGE_KEY = "parcours_history_v1";
+const TEST_RUN_MS = 10000;
+
+const FALLBACK_PARCOURS = {
+  parcours: {
+    id: "waldfit_15_v1",
+    app_name: "WaldFit",
+    title: "WaldFit – Outdoor-Parcours (15 Posten)",
+    default_segment_meters: 200,
+    default_segment_seconds: 90,
+    stations: [
+      { station: 1, category: "warmup", title: "Schulterkreisen", icon: "assets/stations/station-01.svg", summary: "Lockert Schultergürtel und Brustwirbelsäule.", cues: ["Schultern tief halten", "Kreise langsam vergrößern", "Richtungswechsel nach der Hälfte"], prescription: { easy: { type: "time", value: 30 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 60 } }, gear: "none", alternative_gear: "Mit leichten Ästen oder Trinkflaschen in den Händen", fallback_no_gear: "Armschwünge im Wechsel vor und zurück" },
+      { station: 2, category: "warmup", title: "Rumpfrotation im Stehen", icon: "assets/stations/station-02.svg", summary: "Mobilisiert die Wirbelsäule für den Lauf.", cues: ["Hüfte bleibt möglichst stabil", "Blick folgt den Händen", "Gleichmäßig atmen"], prescription: { easy: { type: "time", value: 30 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 60 } }, gear: "none", alternative_gear: "Mit Rucksack vor der Brust", fallback_no_gear: "Arme locker mitschwingen lassen" },
+      { station: 3, category: "mobility", title: "Wadendehnung", icon: "assets/stations/station-03.svg", summary: "Dehnt Wadenmuskulatur und Achillessehne nach dem ersten Einlaufen.", cues: ["Ferse fest am Boden", "Vorderes Knie leicht gebeugt", "Seitenwechsel"], prescription: { easy: { type: "time_per_side", value: 20 }, medium: { type: "time_per_side", value: 30 }, hard: { type: "time_per_side", value: 40 } }, gear: "wall_or_tree", alternative_gear: "Fußspitze an Bordstein, Baum oder Wand abstützen", fallback_no_gear: "Ausfallschritt-Dehnung frei im Stand" },
+      { station: 4, category: "strength_legs", title: "Kniebeugen (Squats)", icon: "assets/stations/station-04.svg", summary: "Basisübung für Oberschenkel und Gesäß.", cues: ["Gesäß nach hinten schieben", "Knie folgen den Fußspitzen", "Brustkorb aufrecht"], prescription: { easy: { type: "reps", value: 10 }, medium: { type: "reps", value: 16 }, hard: { type: "reps", value: 22 } }, gear: "none", alternative_gear: "Box-Squats an einer Parkbank", fallback_no_gear: "Halbe Kniebeugen mit ruhigem Tempo" },
+      { station: 5, category: "strength_upper", title: "Liegestütze", icon: "assets/stations/station-05.svg", summary: "Kräftigt Brust, vordere Schulter und Trizeps.", cues: ["Körper als Brett", "Ellbogen ca. 45° zum Rumpf", "Spannung im Gesäß"], prescription: { easy: { type: "reps", value: 6 }, medium: { type: "reps", value: 12 }, hard: { type: "reps", value: 18 } }, gear: "none", alternative_gear: "Schräge Liegestütze an Banklehne (leichter) oder Füße erhöht (schwerer)", fallback_no_gear: "Liegestütze an Wand oder auf den Knien" },
+      { station: 6, category: "cardio", title: "Hampelmänner (Jumping Jacks)", icon: "assets/stations/station-06.svg", summary: "Hebt Puls und Koordination.", cues: ["Weich auf den Vorfuß landen", "Arme sauber strecken", "Gleichmäßiger Rhythmus"], prescription: { easy: { type: "time", value: 30 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 60 } }, gear: "none", alternative_gear: "Seilspringen (falls Seil dabei)", fallback_no_gear: "Step-Jacks ohne Sprung" },
+      { station: 7, category: "strength_core", title: "Unterarmstütz (Plank)", icon: "assets/stations/station-07.svg", summary: "Stabile Rumpfspannung für Laufökonomie.", cues: ["Ellbogen unter den Schultern", "Becken nicht durchhängen lassen", "Ruhig weiteratmen"], prescription: { easy: { type: "time", value: 25 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 65 } }, gear: "none", alternative_gear: "Plank mit Füßen auf einer Bank", fallback_no_gear: "Knieliegestütz-Plank oder erhöht an Bank" },
+      { station: 8, category: "strength_legs", title: "Ausfallschritte (Lunges)", icon: "assets/stations/station-08.svg", summary: "Einbeinige Kraft und Balance.", cues: ["Oberkörper aufrecht", "Vorderes Knie stabil", "Kontrolliert absetzen"], prescription: { easy: { type: "reps_per_side", value: 6 }, medium: { type: "reps_per_side", value: 10 }, hard: { type: "reps_per_side", value: 14 } }, gear: "none", alternative_gear: "Bulgarian Split Squats mit hinterem Fuß auf Bank", fallback_no_gear: "Reverse Lunges (Schritt nach hinten)" },
+      { station: 9, category: "strength_upper", title: "Trizeps-Dips", icon: "assets/stations/station-09.svg", summary: "Kräftigt Armrückseite und Schulter.", cues: ["Hüfte nah an der Kante", "Schultern weg von den Ohren", "Nicht zu tief absenken"], prescription: { easy: { type: "reps", value: 8 }, medium: { type: "reps", value: 14 }, hard: { type: "reps", value: 20 } }, gear: "bench_or_curb", alternative_gear: "Dips an Parkbank (Beine gebeugt = leichter, gestreckt = schwerer)", fallback_no_gear: "Enge Liegestütze oder Überkopf-Trizepsdrücken mit Rucksack" },
+      { station: 10, category: "strength_core", title: "Superman / Rückenheben", icon: "assets/stations/station-10.svg", summary: "Kräftigt Rückenstrecker und Gesäß.", cues: ["Nacken in Verlängerung", "Sanft anheben, nicht reißen", "2 Sekunden halten"], prescription: { easy: { type: "reps", value: 10 }, medium: { type: "reps", value: 15 }, hard: { type: "reps", value: 20 } }, gear: "none", alternative_gear: "Rückenstrecker auf einer Bank (falls sicher fixierbar)", fallback_no_gear: "Bird-Dog im Vierfüßlerstand" },
+      { station: 11, category: "cardio", title: "Skippings / Kniehebelauf", icon: "assets/stations/station-11.svg", summary: "Schnelle Frequenz und Hüftbeuger-Aktivierung.", cues: ["Arme aktiv mitnehmen", "Kurze Bodenkontaktzeit", "Aufrechte Haltung"], prescription: { easy: { type: "time", value: 25 }, medium: { type: "time", value: 40 }, hard: { type: "time", value: 55 } }, gear: "none", alternative_gear: "Treppenläufe (falls vorhanden)", fallback_no_gear: "Zügiges Gehen mit Kniehub" },
+      { station: 12, category: "strength_core", title: "Seitstütz (Side Plank)", icon: "assets/stations/station-12.svg", summary: "Schräge Bauchmuskulatur und Beckenstabilität.", cues: ["Schulter über Ellbogen", "Hüfte hochdrücken", "Körper in einer Linie"], prescription: { easy: { type: "time_per_side", value: 20 }, medium: { type: "time_per_side", value: 30 }, hard: { type: "time_per_side", value: 45 } }, gear: "none", alternative_gear: "Seitstütz mit oberem Bein auf Bank", fallback_no_gear: "Seitstütz auf dem unteren Knie" },
+      { station: 13, category: "strength_legs", title: "Wadenheben", icon: "assets/stations/station-13.svg", summary: "Stabilisiert Sprunggelenk und Achillessehne.", cues: ["Oben kurz halten", "Langsam ablassen", "Kein Wippen"], prescription: { easy: { type: "reps", value: 15 }, medium: { type: "reps", value: 22 }, hard: { type: "reps_per_side", value: 15 } }, gear: "curb_or_step", alternative_gear: "An Bordsteinkante oder Treppe mit voller Amplitude", fallback_no_gear: "Auf ebenem Boden mit Pause am höchsten Punkt" },
+      { station: 14, category: "cardio", title: "Burpees (kontrolliert)", icon: "assets/stations/station-14.svg", summary: "Ganzkörper-Finisher für Ausdauer.", cues: ["Sauber in den Stütz", "Rumpf fest", "Tempo kontrollieren statt hetzen"], prescription: { easy: { type: "reps", value: 5 }, medium: { type: "reps", value: 10 }, hard: { type: "reps", value: 15 } }, gear: "none", alternative_gear: "Sprawl ohne Liegestütz", fallback_no_gear: "Squat-to-Reach (ohne Sprung oder Bodenkontakt)" },
+      { station: 15, category: "mobility", title: "Cool-Down: Vorbeuge & Schulteröffner", icon: "assets/stations/station-15.svg", summary: "Senkt Puls und löst Spannung in Rückseite und Brust.", cues: ["Knie leicht gebeugt lassen", "Tief in den Bauch atmen", "Langsam aufrichten"], prescription: { easy: { type: "time", value: 40 }, medium: { type: "time", value: 60 }, hard: { type: "time", value: 75 } }, gear: "none", alternative_gear: "Hände an Baumstamm für Brustdehnung", fallback_no_gear: "Hände hinter dem Rücken verschränken und sanft heben" }
+    ]
+  }
+};
+
+let STATIONS = [];
+let SEGMENT_METERS = 200;
+let activeGearFilter = "all";
+
+let index = 0;
+let phase = "idle";
+let runTimer = null;
+let watchId = null;
+let lastPos = null;
+let segmentDist = 0;
+let workoutStartMs = null;
+let freeStationsDone = 0;
+
+let exInterval = null;
+let exRemaining = 0;
+let exTotalPerSide = 0;
+let exSide = 1;
+let exNeedsTwoSides = false;
+let exRunning = false;
+
+const el = (id) => document.getElementById(id);
+
+function matchesGearFilter(station, filter) {
+  if (filter === "all") return true;
+  const gear = (station.gear || "").toLowerCase();
+  const alt = (station.alternative_gear || "").toLowerCase();
+  const text = `${gear} ${alt}`;
+  if (filter === "bench") return text.includes("bank") || gear.includes("bench");
+  if (filter === "tree") return text.includes("baum") || text.includes("wand") || gear.includes("wall_or_tree");
+  if (filter === "curb") return text.includes("bordstein") || text.includes("treppe") || gear.includes("curb");
+  if (filter === "none") return gear === "none";
+  return true;
+}
+
+function populateStationPicker() {
+  const picker = el("stationPicker");
+  const filtered = STATIONS
+    .map((s, idx) => ({ s, idx }))
+    .filter(({ s }) => matchesGearFilter(s, activeGearFilter));
+  picker.innerHTML = filtered.length
+    ? filtered.map(({ s, idx }) => `<option value="${idx}">Posten ${s.station}: ${s.title}</option>`).join("")
+    : `<option value="">Keine passende Station im Filter</option>`;
+  picker.disabled = filtered.length === 0;
+  el("openStationBtn").disabled = filtered.length === 0;
+}
+
+function updateModeBadge() {
+  const badge = el("sessionModeBadge");
+  if (phase === "free_exercise") badge.textContent = "Spot-Modus (freie Wahl)";
+  else if (phase === "run" || phase === "exercise") badge.textContent = "Parcours aktiv";
+  else badge.textContent = "Parcours-Modus";
+}
+
+function setStationIcon(iconPath, altText, fallbackLabel) {
+  const img = el("pictoImg");
+  const fb = el("pictoFallback");
+  el("pictoFallbackLabel").textContent = fallbackLabel;
+  img.onload = null;
+  img.onerror = null;
+
+  if (!iconPath || window.location.protocol === "file:") {
+    img.removeAttribute("src");
+    img.style.display = "none";
+    fb.style.display = "flex";
+    return;
+  }
+  img.onload = () => { img.style.display = "block"; fb.style.display = "none"; };
+  img.onerror = () => { img.style.display = "none"; fb.style.display = "flex"; };
+  img.alt = altText;
+  img.src = iconPath;
+}
+
+function applyParcoursData(data, sourceLabel) {
+  const stations = Array.isArray(data?.parcours?.stations) ? data.parcours.stations : [];
+  if (!stations.length) throw new Error("Keine Stationen gefunden.");
+  STATIONS = stations;
+  SEGMENT_METERS = data?.parcours?.default_segment_meters || 200;
+  document.title = `${data?.parcours?.app_name || "WaldFit"} – Outdoor-Parcours`;
+  populateStationPicker();
+  el("status").textContent = `WaldFit bereit (${STATIONS.length} Posten · ${sourceLabel}).`;
+  el("startBtn").disabled = false;
+}
+
+async function loadParcours() {
+  try {
+    const res = await fetch("./parcours_15.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    applyParcoursData(data, "parcours_15.json");
+  } catch (_) {
+    applyParcoursData(FALLBACK_PARCOURS, "Offline-Fallback");
+  }
+}
+
+function beep(freq = 880, duration = 0.12) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = freq;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+    osc.stop(ctx.currentTime + duration);
+  } catch (_) {}
+}
+
+function speak(text) {
+  if (!el("voice").checked || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "de-DE";
+  window.speechSynthesis.speak(u);
+}
+
+function formatClock(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function haversineMeters(a, b) {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLon = toRad(b.longitude - a.longitude);
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+function formatPrescription(p) {
+  if (p.type === "reps") return `${p.value} Wiederholungen`;
+  if (p.type === "reps_per_side") return `${p.value} Wiederholungen pro Seite`;
+  if
