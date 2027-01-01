@@ -1,5 +1,5 @@
 // sw.js (im Root von bernhardmuehlhaus/WaldFit)
-const CACHE_NAME = "waldfit-v2";
+const CACHE_NAME = "waldfit-v3";
 
 const STATION_ICONS = Array.from({ length: 15 }, (_, i) => {
   const num = String(i + 1).padStart(2, "0");
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
   "./index.html",
   "./manifest.webmanifest",
   "./parcours_15.json",
+  "./assets/stations/station-01.svg",
   ...STATION_ICONS
 ];
 
@@ -39,7 +40,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navigation (HTML): erst Netzwerk, bei Offline-Betrieb Fallback auf gecachte index.html
+  // Navigation (HTML): Netzwerk zuerst, bei Offline-Betrieb Fallback auf gecachte index.html
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request)
@@ -53,7 +54,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Statische Assets (Manifest, PNGs, SVGs, JSON): Cache-first mit Hintergrund-Update
+  // Statische Assets (Manifest, SVGs, JSON): Cache-first mit Hintergrund-Update
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)
