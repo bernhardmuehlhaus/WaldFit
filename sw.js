@@ -11,8 +11,6 @@ const CORE_ASSETS = [
   "./index.html",
   "./manifest.webmanifest",
   "./parcours_15.json",
-  "./assets/icon-192.png",
-  "./assets/icon-512.png",
   ...STATION_ICONS
 ];
 
