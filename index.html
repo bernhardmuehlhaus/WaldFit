@@ -51,11 +51,40 @@
       background: #fff;
       font-size: 0.88rem;
     }
+    select option.done-option { color: #94a3b8; background: #f8fafc; }
     label { font-size: 0.84rem; display: inline-flex; align-items: center; gap: 0.25rem; }
     .muted { color: #64748b; font-size: 0.82rem; }
     .big { font-size: 1.25rem; font-weight: 700; margin: 0.2rem 0 0.25rem; color: #0f172a; }
     .station-badge { display: inline-block; background: #16a34a; color: #fff; padding: 0.14rem 0.5rem; border-radius: 999px; font-weight: 700; font-size: 0.76rem; margin-right: 0.35rem; }
     .mode-pill { display: inline-block; background: #e2e8f0; color: #0f172a; padding: 0.14rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+
+    .station-strip {
+      display: flex;
+      gap: 0.28rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.45rem;
+    }
+    .station-pill {
+      padding: 0.16rem 0.42rem;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .station-pill.current {
+      border-color: #0f172a;
+      box-shadow: inset 0 0 0 1px #0f172a;
+    }
+    .station-pill.done {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-color: #e2e8f0;
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
 
     .actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin-bottom: 0.45rem; }
     .actions-grid button { width: 100%; padding: 0.5rem 0.4rem; }
@@ -157,6 +186,7 @@
       <button type="button" class="chip" data-gear="curb">Bordstein</button>
       <button type="button" class="chip" data-gear="none">Ohne Gerät</button>
     </div>
+    <div class="station-strip" id="stationStrip" aria-label="Posten-Übersicht"></div>
     <div class="row" style="margin-bottom: 0;">
       <select id="stationPicker" style="flex: 1; min-width: 180px;" disabled>
         <option value="">Station wählen…</option>
@@ -220,6 +250,7 @@
 <script>
 const STORAGE_KEY = "waldfit_history_v1";
 const LEGACY_STORAGE_KEY = "parcours_history_v1";
+const DONE_STATIONS_KEY = "waldfit_done_stations_v1";
 const TEST_RUN_MS = 10000;
 
 const FALLBACK_PARCOURS = {
@@ -252,6 +283,7 @@ const FALLBACK_PARCOURS = {
 let STATIONS = [];
 let SEGMENT_METERS = 200;
 let activeGearFilter = "all";
+let doneStations = new Set();
 
 let index = 0;
 let phase = "idle";
@@ -273,6 +305,63 @@ let historyOpen = false;
 
 const el = (id) => document.getElementById(id);
 
+function loadDoneStations() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DONE_STATIONS_KEY) || "[]");
+    doneStations = new Set(Array.isArray(raw) ? raw.map(Number) : []);
+  } catch {
+    doneStations = new Set();
+  }
+}
+
+function saveDoneStations() {
+  try {
+    localStorage.setItem(DONE_STATIONS_KEY, JSON.stringify([...doneStations]));
+  } catch {}
+}
+
+function markStationDone(stationNum) {
+  doneStations.add(Number(stationNum));
+  saveDoneStations();
+  renderStationStrip();
+  populateStationPicker(index);
+}
+
+function resetDoneStations() {
+  doneStations.clear();
+  saveDoneStations();
+  renderStationStrip();
+  populateStationPicker();
+}
+
+function renderStationStrip() {
+  const strip = el("stationStrip");
+  if (!STATIONS.length) {
+    strip.innerHTML = "";
+    return;
+  }
+  strip.innerHTML = STATIONS.map((s, idx) => {
+    const isDone = doneStations.has(Number(s.station));
+    const isCurrent = idx === index && phase !== "idle";
+    const cls = ["station-pill", isDone ? "done" : "", isCurrent ? "current" : ""].filter(Boolean).join(" ");
+    return `<button type="button" class="${cls}" data-idx="${idx}" title="Posten ${s.station}: ${s.title}">${isDone ? "✓" : s.station}</button>`;
+  }).join("");
+
+  strip.querySelectorAll(".station-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.idx);
+      if (Number.isNaN(idx) || !STATIONS[idx]) return;
+      index = idx;
+      populateStationPicker(idx);
+      renderStationStrip();
+      if (phase === "idle") {
+        renderStation(STATIONS[idx], el("level").value, true, false);
+        el("openStationBtn").disabled = false;
+      }
+    });
+  });
+}
+
 function setHistoryOpen(open) {
   historyOpen = open;
   el("historyPanel").classList.toggle("open", historyOpen);
@@ -293,16 +382,25 @@ function matchesGearFilter(station, filter) {
   return true;
 }
 
-function populateStationPicker() {
+function populateStationPicker(selectedIdx = null) {
   const picker = el("stationPicker");
   const filtered = STATIONS
     .map((s, idx) => ({ s, idx }))
     .filter(({ s }) => matchesGearFilter(s, activeGearFilter));
   picker.innerHTML = filtered.length
-    ? `<option value="">Station wählen…</option>` + filtered.map(({ s, idx }) => `<option value="${idx}">Posten ${s.station}: ${s.title}</option>`).join("")
+    ? `<option value="">Station wählen…</option>` + filtered.map(({ s, idx }) => {
+        const isDone = doneStations.has(Number(s.station));
+        const label = `${isDone ? "✓ " : ""}Posten ${s.station}: ${s.title}${isDone ? " (erledigt)" : ""}`;
+        return `<option value="${idx}" class="${isDone ? "done-option" : ""}">${label}</option>`;
+      }).join("")
     : `<option value="">Keine passende Station</option>`;
   picker.disabled = filtered.length === 0;
-  el("openStationBtn").disabled = true;
+  if (selectedIdx !== null && filtered.some(({ idx }) => idx === selectedIdx)) {
+    picker.value = String(selectedIdx);
+    el("openStationBtn").disabled = false;
+  } else {
+    el("openStationBtn").disabled = true;
+  }
 }
 
 function updateModeBadge() {
@@ -341,6 +439,7 @@ function applyParcoursData(data, sourceLabel) {
   STATIONS = stations;
   SEGMENT_METERS = data?.parcours?.default_segment_meters || 200;
   document.title = `${data?.parcours?.app_name || "WaldFit"} – Outdoor-Parcours`;
+  renderStationStrip();
   populateStationPicker();
   el("status").textContent = `Bereit (${STATIONS.length} Posten · ${sourceLabel}).`;
   el("startBtn").disabled = false;
@@ -491,8 +590,9 @@ function renderHistory() {
 
 function renderStation(s, level, isFreeSpot = false, autoStartTimer = true) {
   const p = s.prescription[level];
+  const isDone = doneStations.has(Number(s.station));
   el("badge").textContent = isFreeSpot ? `Spot · P${s.station}` : `P${s.station}/${STATIONS.length}`;
-  el("meta").textContent = `${level.toUpperCase()}`;
+  el("meta").textContent = `${level.toUpperCase()}${isDone ? " · erledigt" : ""}`;
   el("title").textContent = s.title;
   el("prescription").textContent = `${formatPrescription(p)} – ${s.summary}`;
   el("cues").textContent = `Hinweise: ${s.cues.join(" · ")}`;
@@ -501,6 +601,7 @@ function renderStation(s, level, isFreeSpot = false, autoStartTimer = true) {
   setStationIcon(s.icon || `assets/stations/station-${padded}.svg`, `WaldFit: ${s.title}`, `P${s.station}`);
   setupExerciseTimer(p, autoStartTimer);
   updateModeBadge();
+  renderStationStrip();
 }
 
 function clearTracking() {
@@ -521,6 +622,7 @@ function startRunPhase() {
   lastPos = null;
   el("nextBtn").disabled = true;
   updateModeBadge();
+  renderStationStrip();
 
   const s = STATIONS[index];
   const mode = el("mode").value;
@@ -608,6 +710,7 @@ function stopAll() {
   el("nextBtn").disabled = true;
   el("stopBtn").disabled = true;
   updateModeBadge();
+  renderStationStrip();
 }
 
 document.querySelectorAll("#gearFilters .chip").forEach((btn) => {
@@ -615,7 +718,7 @@ document.querySelectorAll("#gearFilters .chip").forEach((btn) => {
     document.querySelectorAll("#gearFilters .chip").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     activeGearFilter = btn.dataset.gear;
-    populateStationPicker();
+    populateStationPicker(index);
   });
 });
 
@@ -630,12 +733,14 @@ el("level").addEventListener("change", () => {
 
 el("startBtn").addEventListener("click", () => {
   if (phase === "free_exercise") {
+    markStationDone(STATIONS[index].station);
     index = Math.min(index + 1, STATIONS.length - 1);
     el("startBtn").textContent = "Start";
     el("stopBtn").disabled = false;
     startRunPhase();
     return;
   }
+  resetDoneStations();
   index = 0;
   freeStationsDone = 0;
   workoutStartMs = Date.now();
@@ -647,6 +752,7 @@ el("startBtn").addEventListener("click", () => {
 
 el("nextBtn").addEventListener("click", () => {
   if (phase === "free_exercise") {
+    markStationDone(STATIONS[index].station);
     const durationSec = Math.max(1, Math.round((Date.now() - workoutStartMs) / 1000));
     saveWorkoutToHistory({ finishedAt: new Date().toISOString(), level: el("level").value, mode: "spot", stations: freeStationsDone, durationSec });
     el("status").textContent = `Spot gespeichert (${freeStationsDone}).`;
@@ -654,9 +760,11 @@ el("nextBtn").addEventListener("click", () => {
     el("timerBox").classList.remove("active");
     phase = "idle";
     updateModeBadge();
+    renderStationStrip();
     return;
   }
   if (phase !== "exercise") return;
+  markStationDone(STATIONS[index].station);
   index += 1;
   if (index >= STATIONS.length) {
     const durationSec = Math.max(1, Math.round((Date.now() - workoutStartMs) / 1000));
@@ -697,6 +805,7 @@ el("clearHistoryBtn").addEventListener("click", (e) => {
   renderHistory();
 });
 
+loadDoneStations();
 renderHistory();
 loadParcours();
 </script>
