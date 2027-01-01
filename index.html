@@ -42,6 +42,7 @@
     th { color: #555; font-weight: 600; }
   </style>
 </head>
+  
 <body>
   <h1>WaldFit</h1>
 
@@ -573,5 +574,12 @@ el("clearHistoryBtn").addEventListener("click", () => { localStorage.removeItem(
 renderHistory();
 loadParcours();
 </script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+</script>hab 
 </body>
 </html>
