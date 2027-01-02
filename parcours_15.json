@@ -12,6 +12,7 @@
         "title": "Schulterkreisen",
         "icon": "assets/stations/station-01.svg",
         "summary": "Lockert Schultergürtel und Brustwirbelsäule.",
+        "detail": "Stehe hüftbreit, lass die Arme locker hängen und ziehe die Schultern zuerst hoch zu den Ohren, dann nach hinten und unten. Nach der halben Zeit Richtung wechseln.",
         "cues": [
           "Schultern tief halten",
           "Kreise langsam vergrößern",
@@ -32,6 +33,7 @@
         "title": "Rumpfrotation im Stehen",
         "icon": "assets/stations/station-02.svg",
         "summary": "Mobilisiert die Wirbelsäule für den Lauf.",
+        "detail": "Füße fest im Boden verankern, Knie leicht entsperrt. Drehe den Oberkörper kontrolliert von links nach rechts, während das Becken möglichst nach vorn ausgerichtet bleibt.",
         "cues": [
           "Hüfte bleibt möglichst stabil",
           "Blick folgt den Händen",
@@ -52,6 +54,7 @@
         "title": "Wadendehnung",
         "icon": "assets/stations/station-03.svg",
         "summary": "Dehnt Wadenmuskulatur und Achillessehne nach dem ersten Einlaufen.",
+        "detail": "Stelle einen Fuß weit nach hinten, drücke die Ferse fest in den Boden und schiebe die Hüfte nach vorn. Nach Ablauf der Zeit sauber die Seite wechseln.",
         "cues": [
           "Ferse fest am Boden",
           "Vorderes Knie leicht gebeugt",
@@ -63,7 +66,7 @@
           "hard": { "type": "time_per_side", "value": 40 }
         },
         "gear": "wall_or_tree",
-        "alternative_gear": "Fußspitze an Bordstein, Baum oder Wand abstützen",
+        "alternative_gear": "Fußspitze an Stufe, Baum oder Wand abstützen",
         "fallback_no_gear": "Ausfallschritt-Dehnung frei im Stand"
       },
       {
@@ -72,6 +75,7 @@
         "title": "Kniebeugen (Squats)",
         "icon": "assets/stations/station-04.svg",
         "summary": "Basisübung für Oberschenkel und Gesäß.",
+        "detail": "Füße etwas breiter als hüftbreit. Schiebe das Gesäß nach hinten-unten, bis Oberschenkel etwa parallel zum Boden sind, und drücke dich über die ganze Sohle wieder hoch.",
         "cues": [
           "Gesäß nach hinten schieben",
           "Knie folgen den Fußspitzen",
@@ -92,6 +96,7 @@
         "title": "Liegestütze",
         "icon": "assets/stations/station-05.svg",
         "summary": "Kräftigt Brust, vordere Schulter und Trizeps.",
+        "detail": "Hände knapp schulterbreit aufsetzen, Rumpf und Gesäß fest anspannen. Senke den Körper kontrolliert ab, ohne dass das Becken durchhängt, und drücke dich kraftvoll hoch.",
         "cues": [
           "Körper als Brett",
           "Ellbogen ca. 45° zum Rumpf",
@@ -112,6 +117,7 @@
         "title": "Hampelmänner (Jumping Jacks)",
         "icon": "assets/stations/station-06.svg",
         "summary": "Hebt Puls und Koordination.",
+        "detail": "Springe rhythmisch in die Grätsche und führe die Arme über den Kopf zusammen; beim Zurückspringen landen die Füße wieder hüftbreit.",
         "cues": [
           "Weich auf den Vorfuß landen",
           "Arme sauber strecken",
@@ -132,6 +138,7 @@
         "title": "Unterarmstütz (Plank)",
         "icon": "assets/stations/station-07.svg",
         "summary": "Stabile Rumpfspannung für Laufökonomie.",
+        "detail": "Stütze dich auf Unterarmen und Zehenspitzen ab. Halte Kopf, Rücken und Fersen auf einer Linie und ziehe den Bauchnabel leicht nach innen.",
         "cues": [
           "Ellbogen unter den Schultern",
           "Becken nicht durchhängen lassen",
@@ -152,6 +159,7 @@
         "title": "Ausfallschritte (Lunges)",
         "icon": "assets/stations/station-08.svg",
         "summary": "Einbeinige Kraft und Balance.",
+        "detail": "Mache einen kontrollierten Schritt nach vorn oder hinten und senke das hintere Knie Richtung Boden ab. Drücke dich über den vorderen Fuß zurück in den Stand.",
         "cues": [
           "Oberkörper aufrecht",
           "Vorderes Knie stabil",
@@ -172,6 +180,7 @@
         "title": "Trizeps-Dips",
         "icon": "assets/stations/station-09.svg",
         "summary": "Kräftigt Armrückseite und Schulter.",
+        "detail": "Hände an der Kante abstützen, Gesäß knapp davor. Beuge die Ellbogen nach hinten (nicht nach außen) und drücke dich mit Kraft aus den Armrückseiten wieder hoch.",
         "cues": [
           "Hüfte nah an der Kante",
           "Schultern weg von den Ohren",
@@ -192,6 +201,7 @@
         "title": "Superman / Rückenheben",
         "icon": "assets/stations/station-10.svg",
         "summary": "Kräftigt Rückenstrecker und Gesäß.",
+        "detail": "In Bauchlage Brustkorb, Arme und Beine leicht vom Boden abheben, kurz halten und ruhig wieder absenken. Den Nacken lang lassen.",
         "cues": [
           "Nacken in Verlängerung",
           "Sanft anheben, nicht reißen",
@@ -212,6 +222,7 @@
         "title": "Skippings / Kniehebelauf",
         "icon": "assets/stations/station-11.svg",
         "summary": "Schnelle Frequenz und Hüftbeuger-Aktivierung.",
+        "detail": "Laufe auf der Stelle mit schnellen, kurzen Schritten und ziehe die Knie abwechselnd auf Hüfthöhe. Die Arme arbeiten gegengleich mit.",
         "cues": [
           "Arme aktiv mitnehmen",
           "Kurze Bodenkontaktzeit",
@@ -232,6 +243,7 @@
         "title": "Seitstütz (Side Plank)",
         "icon": "assets/stations/station-12.svg",
         "summary": "Schräge Bauchmuskulatur und Beckenstabilität.",
+        "detail": "Auf einer Seite auf dem Unterarm abstützen, Füße gestapelt oder versetzt. Hebe die Hüfte an, bis Kopf, Rumpf und Beine eine Linie bilden.",
         "cues": [
           "Schulter über Ellbogen",
           "Hüfte hochdrücken",
@@ -252,6 +264,7 @@
         "title": "Wadenheben",
         "icon": "assets/stations/station-13.svg",
         "summary": "Stabilisiert Sprunggelenk und Achillessehne.",
+        "detail": "Drücke dich langsam auf die Zehenspitzen hoch, halte den obersten Punkt kurz und senke die Fersen kontrolliert wieder ab.",
         "cues": [
           "Oben kurz halten",
           "Langsam ablassen",
@@ -263,7 +276,7 @@
           "hard": { "type": "reps_per_side", "value": 15 }
         },
         "gear": "curb_or_step",
-        "alternative_gear": "An Bordsteinkante oder Treppe mit voller Amplitude",
+        "alternative_gear": "An Stufe oder Treppe mit voller Amplitude",
         "fallback_no_gear": "Auf ebenem Boden mit Pause am höchsten Punkt"
       },
       {
@@ -272,6 +285,7 @@
         "title": "Burpees (kontrolliert)",
         "icon": "assets/stations/station-14.svg",
         "summary": "Ganzkörper-Finisher für Ausdauer.",
+        "detail": "Aus dem Stand in die Hocke, Hände absetzen, Füße in den Stütz zurückspringen (oder steigen), zurück in die Hocke und kontrolliert aufrichten.",
         "cues": [
           "Sauber in den Stütz",
           "Rumpf fest",
@@ -292,6 +306,7 @@
         "title": "Cool-Down: Vorbeuge & Schulteröffner",
         "icon": "assets/stations/station-15.svg",
         "summary": "Senkt Puls und löst Spannung in Rückseite und Brust.",
+        "detail": "Beuge dich mit leicht weichen Knien locker nach vorn, um die Rückseite zu entlasten; richte dich danach auf und öffne den Brustkorb mit tiefen Atemzügen.",
         "cues": [
           "Knie leicht gebeugt lassen",
           "Tief in den Bauch atmen",
