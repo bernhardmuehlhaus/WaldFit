@@ -141,12 +141,6 @@
       border-color: transparent;
       box-shadow: 0 6px 16px -8px rgba(180, 83, 9, 0.72);
     }
-    button.active-spot {
-      background: linear-gradient(135deg, var(--forest-deep), #16a34a);
-      color: #fff;
-      border-color: transparent;
-      box-shadow: 0 6px 16px -8px rgba(22, 163, 74, 0.72);
-    }
     button.help-btn {
       padding: 0.24rem 0.6rem;
       font-size: 0.78rem;
@@ -173,7 +167,7 @@
       opacity: 0.4;
       cursor: not-allowed;
       box-shadow: none;
-      filter: grayscale(0.35);
+      filter: grayscale(0.45);
     }
 
     select {
@@ -364,11 +358,9 @@
       <button type="button" id="closeHelpBtn" class="history-link" style="text-decoration:none;">Schließen</button>
     </div>
     <ul class="help-list">
-      <li><strong>Parcours:</strong> <em>Start</em> beginnt ab Posten 1 (erledigte Haken werden für die neue Runde zurückgesetzt). Während der Runde ist <em>Start</em> gesperrt; mit <em>Weiter</em> geht es zum nächsten Abschnitt.</li>
-      <li><strong>GPS-Distanz &amp; Glättung:</strong> Wähle bei <em>Modus → GPS</em> die Distanz (<em>50 m, 100 m, 200 m, 300 m</em>). Ungenaue Fixes (&gt; 35 m) und Sprünge im Wald werden automatisch gefiltert.</li>
-      <li><strong>Spot vor Ort:</strong> Filter wählen (<em>Alle, Bank, Baum, Stufe, Ohne Gerät</em>), Posten im Dropdown antippen – <em>Spot starten</em> leuchtet orange. Nach dem Training führt <em>Ab hier weiter</em> die Runde ab dem nächsten Posten fort.</li>
-      <li><strong>Erledigte Posten:</strong> Bereits gemachte Stationen sind in Leiste und Dropdown ausgegraut/durchgestrichen und lassen sich über <em>Runde zurücksetzen</em> löschen.</li>
-      <li><strong>Timer &amp; Sprache:</strong> Zeitbasierte Übungen starten automatisch inkl. Seitenwechsel-Signal; <em>Historie anzeigen</em> blendet den Verlauf ein.</li>
+      <li><strong>Parcours:</strong> <em>Start</em> beginnt ab Posten 1. <em>Weiter</em> ist jederzeit klickbar und leuchtet in Orange, sobald der Timer abgelaufen ist.</li>
+      <li><strong>Spot vor Ort:</strong> Nach Auswahl einer Station leuchtet <em>Spot starten</em> in Orange. Sobald der Spot läuft, wird er ausgegraut.</li>
+      <li><strong>Nach gepickter Übung:</strong> <em>Next Pick</em> und <em>Ab hier weiter</em> erscheinen beide in Orange; <em>Ab hier weiter</em> steuert den ersten noch nicht erledigten Posten an.</li>
     </ul>
   </div>
 
@@ -462,7 +454,7 @@
     </div>
 
     <div class="detail-box" id="detailBox" style="display:none;"></div>
-    <p id="cues" class="muted"></p>
+    <p id="cues" class="muted" style="display:none;"></p>
     <p id="alt" class="muted"></p>
   </div>
 
@@ -523,6 +515,8 @@ let activeGearFilter = "all";
 let doneStations = new Set();
 
 let index = 0;
+let activeSpotIndex = null;
+let hasPickedInIdle = false;
 let phase = "idle";
 let runTimer = null;
 let watchId = null;
@@ -538,11 +532,23 @@ let exTotalPerSide = 0;
 let exSide = 1;
 let exNeedsTwoSides = false;
 let exRunning = false;
+let exTimerFinished = false;
 
 let historyOpen = false;
 let helpOpen = false;
 
 const el = (id) => document.getElementById(id);
+
+function findNextUndoneIndex(fromIdx = 0) {
+  if (!STATIONS.length) return -1;
+  for (let offset = 0; offset < STATIONS.length; offset++) {
+    const candidate = (fromIdx + offset) % STATIONS.length;
+    if (!doneStations.has(Number(STATIONS[candidate].station))) {
+      return candidate;
+    }
+  }
+  return -1;
+}
 
 function loadGpsDist() {
   const saved = Number(localStorage.getItem(GPS_DIST_KEY));
@@ -558,48 +564,83 @@ function syncGpsDistVisibility() {
 }
 
 function getDetailText(station) {
-  if (station.detail) return station.detail;
-  const cuesPart = Array.isArray(station.cues) && station.cues.length ? ` Achte auf: ${station.cues.join(", ")}.` : "";
-  return `${station.summary || ""}${cuesPart}`.trim();
+  return (station.detail || station.summary || "").trim();
 }
 
-function syncStartButtonState() {
-  const btn = el("startBtn");
+function syncActionButtonsState() {
+  const startBtn = el("startBtn");
+  const nextBtn = el("nextBtn");
+
   if (!STATIONS.length) {
-    btn.disabled = true;
-    btn.classList.remove("ready", "active-spot");
-    btn.textContent = "Start";
+    startBtn.disabled = true;
+    startBtn.classList.remove("ready");
+    startBtn.textContent = "Start";
+    nextBtn.disabled = true;
+    nextBtn.classList.remove("ready");
+    nextBtn.textContent = "Weiter";
     return;
   }
+
   if (phase === "free_exercise") {
-    btn.disabled = false;
-    btn.textContent = "Ab hier weiter";
-    btn.classList.remove("active-spot");
-    btn.classList.add("ready");
-  } else if (phase === "run" || phase === "exercise") {
-    btn.disabled = true;
-    btn.textContent = "Läuft…";
-    btn.classList.remove("ready", "active-spot");
+    startBtn.disabled = false;
+    startBtn.textContent = "Ab hier weiter";
+    startBtn.classList.add("ready");
+
+    nextBtn.disabled = false;
+    nextBtn.textContent = "Next Pick";
+    nextBtn.classList.add("ready");
+  } else if (phase === "run") {
+    startBtn.disabled = true;
+    startBtn.textContent = "Läuft…";
+    startBtn.classList.remove("ready");
+
+    nextBtn.disabled = true;
+    nextBtn.textContent = "Weiter";
+    nextBtn.classList.remove("ready");
+  } else if (phase === "exercise") {
+    startBtn.disabled = true;
+    startBtn.textContent = "Läuft…";
+    startBtn.classList.remove("ready");
+
+    nextBtn.disabled = false;
+    nextBtn.textContent = "Weiter";
+    const hasTimed = exTotalPerSide > 0;
+    const shouldHighlightNext = !hasTimed || exTimerFinished;
+    nextBtn.classList.toggle("ready", shouldHighlightNext);
   } else {
-    btn.disabled = false;
-    btn.textContent = "Start";
-    btn.classList.remove("ready", "active-spot");
+    startBtn.disabled = false;
+    startBtn.textContent = "Start";
+    startBtn.classList.remove("ready");
+
+    nextBtn.disabled = true;
+    nextBtn.textContent = "Weiter";
+    nextBtn.classList.remove("ready");
   }
 }
 
 function syncSpotButtonState() {
   const btn = el("openStationBtn");
-  const hasSelection = el("stationPicker").value !== "" && !el("stationPicker").disabled;
-  btn.classList.remove("ready", "active-spot");
-  if (phase === "free_exercise" && hasSelection) {
-    btn.disabled = false;
-    btn.classList.add("active-spot");
-  } else if (hasSelection) {
-    btn.disabled = false;
-    btn.classList.add("ready");
-  } else {
+  const raw = el("stationPicker").value;
+  const pickedIdx = raw === "" ? null : Number(raw);
+  const hasSelection = raw !== "" && !el("stationPicker").disabled && !Number.isNaN(pickedIdx);
+  btn.classList.remove("ready");
+
+  if (!hasSelection) {
     btn.disabled = true;
+    return;
   }
+  if (phase === "free_exercise") {
+    const isSameActiveSpot = pickedIdx === activeSpotIndex;
+    btn.disabled = isSameActiveSpot;
+    if (!isSameActiveSpot) btn.classList.add("ready");
+    return;
+  }
+  if (phase === "idle" && !hasPickedInIdle) {
+    btn.disabled = true;
+    return;
+  }
+  btn.disabled = false;
+  btn.classList.add("ready");
 }
 
 function loadDoneStations() {
@@ -655,6 +696,7 @@ function renderStationStrip() {
       const idx = Number(btn.dataset.idx);
       if (Number.isNaN(idx) || !STATIONS[idx]) return;
       index = idx;
+      if (phase === "idle") hasPickedInIdle = true;
       populateStationPicker(idx);
       renderStationStrip();
       if (phase === "idle") {
@@ -753,7 +795,7 @@ function applyParcoursData(data, sourceLabel) {
   document.title = `${data?.parcours?.app_name || "WaldFit"} – Outdoor-Parcours`;
   renderStationStrip();
   populateStationPicker();
-  syncStartButtonState();
+  syncActionButtonsState();
   el("status").textContent = `Bereit (${STATIONS.length} Posten · ${sourceLabel}).`;
 }
 
@@ -826,6 +868,7 @@ function updateTimerUI() {
 
 function setupExerciseTimer(p, autoStart = true) {
   stopExerciseTimer();
+  exTimerFinished = false;
   if (p.type === "time" || p.type === "time_per_side") {
     exTotalPerSide = p.value;
     exRemaining = p.value;
@@ -835,8 +878,12 @@ function setupExerciseTimer(p, autoStart = true) {
     updateTimerUI();
     if (autoStart) startExerciseTimer();
   } else {
+    exTotalPerSide = 0;
+    exRemaining = 0;
+    exNeedsTwoSides = false;
     el("timerBox").classList.remove("active");
   }
+  syncActionButtonsState();
 }
 
 function startExerciseTimer() {
@@ -857,10 +904,11 @@ function startExerciseTimer() {
       }
       stopExerciseTimer();
       exRemaining = 0;
+      exTimerFinished = true;
       updateTimerUI();
       beep(1100, 0.35);
       speak("Zeit abgelaufen!");
-      syncStartButtonState();
+      syncActionButtonsState();
       return;
     }
     updateTimerUI();
@@ -910,14 +958,15 @@ function renderStation(s, level, isFreeSpot = false, autoStartTimer = true) {
   el("prescription").textContent = `${formatPrescription(p)} – ${s.summary}`;
   el("detailBox").style.display = "block";
   el("detailBox").innerHTML = `<strong>Ausführung:</strong> ${getDetailText(s)}`;
-  el("cues").textContent = `Hinweise: ${s.cues.join(" · ")}`;
+  el("cues").textContent = "";
+  el("cues").style.display = "none";
   el("alt").textContent = `Option: ${s.alternative_gear} | Ohne Gerät: ${s.fallback_no_gear}`;
   const padded = String(s.station).padStart(2, "0");
   setStationIcon(s.icon || `assets/stations/station-${padded}.svg`, `WaldFit: ${s.title}`, `P${s.station}`);
   setupExerciseTimer(p, autoStartTimer);
   updateModeBadge();
   renderStationStrip();
-  syncStartButtonState();
+  syncActionButtonsState();
   syncSpotButtonState();
 }
 
@@ -932,16 +981,17 @@ function clearTracking() {
 
 function startRunPhase() {
   phase = "run";
+  activeSpotIndex = null;
+  hasPickedInIdle = false;
   clearTracking();
   stopExerciseTimer();
   el("timerBox").classList.remove("active");
   segmentDist = 0;
   lastPos = null;
   lastFixTimeMs = null;
-  el("nextBtn").disabled = true;
   updateModeBadge();
   renderStationStrip();
-  syncStartButtonState();
+  syncActionButtonsState();
   syncSpotButtonState();
 
   const s = STATIONS[index];
@@ -956,6 +1006,7 @@ function startRunPhase() {
   el("prescription").textContent = `Jogge locker zum nächsten Posten (ca. ${SEGMENT_METERS} m).`;
   el("detailBox").style.display = "none";
   el("cues").textContent = "Aufrechte Haltung, ruhige Atmung.";
+  el("cues").style.display = "block";
   el("alt").textContent = "";
   setStationIcon(null, "", "");
 
@@ -1004,15 +1055,27 @@ function enterExercisePhase() {
   const s = STATIONS[index];
   const level = el("level").value;
   renderStation(s, level, false, true);
-  el("nextBtn").disabled = false;
   const msg = `Posten ${s.station}: ${s.title}. ${formatPrescription(s.prescription[level])}.`;
   el("status").textContent = msg;
   speak(msg);
 }
 
+function finishParcours() {
+  const durationSec = Math.max(1, Math.round((Date.now() - workoutStartMs) / 1000));
+  saveWorkoutToHistory({ finishedAt: new Date().toISOString(), level: el("level").value, mode: el("mode").value, stations: STATIONS.length, durationSec });
+  workoutStartMs = null;
+  stopAll();
+  el("timerBox").classList.remove("active");
+  el("status").textContent = `Parcours fertig (${formatClock(durationSec)}).`;
+  speak("WaldFit Parcours abgeschlossen. Stark gemacht!");
+}
+
 function previewSelectedStation() {
   const raw = el("stationPicker").value;
   const pickedIdx = Number(raw);
+  if (phase === "idle") {
+    hasPickedInIdle = raw !== "" && !Number.isNaN(pickedIdx);
+  }
   syncSpotButtonState();
   if (raw === "" || Number.isNaN(pickedIdx) || !STATIONS[pickedIdx]) return;
   if (phase === "idle") {
@@ -1027,11 +1090,11 @@ function startSelectedStation() {
   clearTracking();
   if (!workoutStartMs) workoutStartMs = Date.now();
   index = pickedIdx;
+  activeSpotIndex = pickedIdx;
   phase = "free_exercise";
   freeStationsDone += 1;
   const s = STATIONS[index];
   renderStation(s, el("level").value, true, true);
-  el("nextBtn").disabled = false;
   el("stopBtn").disabled = false;
   const msg = `Spot gewählt: Posten ${s.station}, ${s.title}.`;
   el("status").textContent = msg;
@@ -1040,14 +1103,15 @@ function startSelectedStation() {
 
 function stopAll() {
   phase = "idle";
+  activeSpotIndex = null;
+  hasPickedInIdle = false;
   clearTracking();
   stopExerciseTimer();
   window.speechSynthesis?.cancel();
-  el("nextBtn").disabled = true;
   el("stopBtn").disabled = true;
   updateModeBadge();
   renderStationStrip();
-  syncStartButtonState();
+  syncActionButtonsState();
   syncSpotButtonState();
 }
 
@@ -1056,7 +1120,7 @@ document.querySelectorAll("#gearFilters .chip").forEach((btn) => {
     document.querySelectorAll("#gearFilters .chip").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     activeGearFilter = btn.dataset.gear;
-    populateStationPicker(index);
+    populateStationPicker(phase === "idle" && hasPickedInIdle ? index : null);
   });
 });
 
@@ -1078,7 +1142,7 @@ el("stationPicker").addEventListener("change", previewSelectedStation);
 el("openStationBtn").addEventListener("click", startSelectedStation);
 
 el("level").addEventListener("change", () => {
-  if (STATIONS[index] && (phase === "free_exercise" || phase === "exercise" || (phase === "idle" && el("stationPicker").value !== ""))) {
+  if (STATIONS[index] && (phase === "free_exercise" || phase === "exercise" || (phase === "idle" && hasPickedInIdle))) {
     renderStation(STATIONS[index], el("level").value, phase === "free_exercise" || phase === "idle", phase !== "idle");
   }
 });
@@ -1086,7 +1150,12 @@ el("level").addEventListener("change", () => {
 el("startBtn").addEventListener("click", () => {
   if (phase === "free_exercise") {
     markStationDone(STATIONS[index].station);
-    index = Math.min(index + 1, STATIONS.length - 1);
+    const nextUndoneIdx = findNextUndoneIndex((index + 1) % STATIONS.length);
+    if (nextUndoneIdx === -1) {
+      finishParcours();
+      return;
+    }
+    index = nextUndoneIdx;
     el("stopBtn").disabled = false;
     startRunPhase();
     return;
@@ -1105,29 +1174,27 @@ el("nextBtn").addEventListener("click", () => {
     markStationDone(STATIONS[index].station);
     const durationSec = Math.max(1, Math.round((Date.now() - workoutStartMs) / 1000));
     saveWorkoutToHistory({ finishedAt: new Date().toISOString(), level: el("level").value, mode: "spot", stations: freeStationsDone, durationSec });
-    el("status").textContent = `Spot gespeichert (${freeStationsDone}).`;
+    el("status").textContent = `Spot gespeichert (${freeStationsDone}) – bereit für Next Pick.`;
     stopExerciseTimer();
     el("timerBox").classList.remove("active");
     phase = "idle";
+    activeSpotIndex = null;
+    hasPickedInIdle = false;
+    el("stationPicker").value = "";
     updateModeBadge();
     renderStationStrip();
-    syncStartButtonState();
+    syncActionButtonsState();
     syncSpotButtonState();
     return;
   }
   if (phase !== "exercise") return;
   markStationDone(STATIONS[index].station);
-  index += 1;
-  if (index >= STATIONS.length) {
-    const durationSec = Math.max(1, Math.round((Date.now() - workoutStartMs) / 1000));
-    saveWorkoutToHistory({ finishedAt: new Date().toISOString(), level: el("level").value, mode: el("mode").value, stations: STATIONS.length, durationSec });
-    workoutStartMs = null;
-    stopAll();
-    el("timerBox").classList.remove("active");
-    el("status").textContent = `Parcours fertig (${formatClock(durationSec)}).`;
-    speak("WaldFit Parcours abgeschlossen. Stark gemacht!");
+  const nextUndoneIdx = findNextUndoneIndex((index + 1) % STATIONS.length);
+  if (nextUndoneIdx === -1) {
+    finishParcours();
     return;
   }
+  index = nextUndoneIdx;
   startRunPhase();
 });
 
@@ -1143,7 +1210,14 @@ el("stopBtn").addEventListener("click", () => {
 });
 
 el("timerToggleBtn").addEventListener("click", () => { if (exRunning) stopExerciseTimer(); else startExerciseTimer(); });
-el("timerResetBtn").addEventListener("click", () => { stopExerciseTimer(); exSide = 1; exRemaining = exTotalPerSide; updateTimerUI(); syncStartButtonState(); });
+el("timerResetBtn").addEventListener("click", () => {
+  stopExerciseTimer();
+  exSide = 1;
+  exRemaining = exTotalPerSide;
+  exTimerFinished = false;
+  updateTimerUI();
+  syncActionButtonsState();
+});
 
 el("resetRoundBtn").addEventListener("click", () => {
   resetDoneStations();
