@@ -210,6 +210,15 @@
       font-size: 0.84rem;
       color: var(--ink);
     }
+    .cue-list {
+      margin: 0.35rem 0 0;
+      padding-left: 1.15rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .cue-list li {
+      margin-bottom: 0.14rem;
+    }
 
     .big {
       font-size: clamp(1.2rem, 4vw, 1.5rem);
@@ -955,12 +964,16 @@ function renderHistory() {
 function renderStation(s, level, isFreeSpot = false, autoStartTimer = true) {
   const p = s.prescription[level];
   const isDone = doneStations.has(Number(s.station));
+  const cues = Array.isArray(s.cues) ? s.cues.filter(Boolean) : [];
+  const cuesHtml = cues.length
+    ? `<ul class="cue-list">${cues.map((c) => `<li>${c}</li>`).join("")}</ul>`
+    : "";
   el("badge").textContent = isFreeSpot ? `Spot · P${s.station}` : `P${s.station}/${STATIONS.length}`;
   el("meta").textContent = `${level.toUpperCase()}${isDone ? " · erledigt" : ""}`;
   el("title").textContent = s.title;
   el("prescription").textContent = `${formatPrescription(p)} – ${s.summary}`;
   el("detailBox").style.display = "block";
-  el("detailBox").innerHTML = `<strong>Ausführung:</strong> ${getDetailText(s)}`;
+  el("detailBox").innerHTML = `<strong>Ausführung:</strong> ${getDetailText(s)}${cuesHtml}`;
   el("cues").textContent = "";
   el("cues").style.display = "none";
   el("alt").textContent = `Option: ${s.alternative_gear} | Ohne Gerät: ${s.fallback_no_gear}`;
