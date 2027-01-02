@@ -78,6 +78,17 @@
       margin-bottom: 0.55rem;
       padding: 0.15rem 0.2rem;
     }
+    .brand-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+    }
+    .version-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
     .topbar-right { display: flex; align-items: center; gap: 0.45rem; }
     h1 {
       font-size: clamp(1.35rem, 4.5vw, 1.7rem);
@@ -232,7 +243,7 @@
       display: flex;
       gap: 0.3rem;
       flex-wrap: wrap;
-      margin-bottom: 0.4rem;
+      margin-bottom: 0.45rem;
     }
     .station-pill {
       padding: 0.18rem 0.48rem;
@@ -345,7 +356,10 @@
 
 <body>
   <div class="topbar">
-    <h1>WaldFit</h1>
+    <div class="brand-wrap">
+      <h1>WaldFit</h1>
+      <span class="version-tag" id="appVersion">v9</span>
+    </div>
     <div class="topbar-right">
       <span class="mode-pill" id="sessionModeBadge">Parcours-Modus</span>
       <button type="button" id="helpBtn" class="help-btn" aria-expanded="false">Hilfe</button>
@@ -360,7 +374,7 @@
     <ul class="help-list">
       <li><strong>Parcours:</strong> <em>Start</em> beginnt ab Posten 1. <em>Weiter</em> ist jederzeit klickbar und leuchtet in Orange, sobald der Timer abgelaufen ist.</li>
       <li><strong>Spot vor Ort:</strong> Nach Auswahl einer Station leuchtet <em>Spot starten</em> in Orange. Sobald der Spot läuft, wird er ausgegraut.</li>
-      <li><strong>Nach gepickter Übung:</strong> <em>Next Pick</em> und <em>Ab hier weiter</em> erscheinen beide in Orange; <em>Ab hier weiter</em> steuert den ersten noch nicht erledigten Posten an.</li>
+      <li><strong>Nach gepickter Übung:</strong> <em>Next Pick</em> und <em>Ab hier weiter</em> erscheinen beide in Orange; <em>Ab hier weiter</em> steuert den ersten noch nicht erledigten Posten ab Posten 1 an.</li>
     </ul>
   </div>
 
@@ -404,11 +418,6 @@
       <button type="button" class="chip" data-gear="none">Ohne Gerät</button>
     </div>
     <div class="station-strip" id="stationStrip" aria-label="Posten-Übersicht"></div>
-    <div style="display:flex; justify-content:flex-end; margin: -0.15rem 0 0.42rem;">
-      <button type="button" id="resetRoundBtn" class="history-link" style="display:none; font-size:0.75rem;">
-        Runde zurücksetzen
-      </button>
-    </div>
     <div class="row" style="margin-bottom: 0;">
       <select id="stationPicker" style="flex: 1; min-width: 180px;" disabled>
         <option value="">Station wählen…</option>
@@ -471,6 +480,7 @@
   </div>
 
 <script>
+const APP_VERSION = "v9";
 const STORAGE_KEY = "waldfit_history_v1";
 const LEGACY_STORAGE_KEY = "parcours_history_v1";
 const DONE_STATIONS_KEY = "waldfit_done_stations_v1";
@@ -539,12 +549,11 @@ let helpOpen = false;
 
 const el = (id) => document.getElementById(id);
 
-function findNextUndoneIndex(fromIdx = 0) {
+function findNextUndoneIndex() {
   if (!STATIONS.length) return -1;
-  for (let offset = 0; offset < STATIONS.length; offset++) {
-    const candidate = (fromIdx + offset) % STATIONS.length;
-    if (!doneStations.has(Number(STATIONS[candidate].station))) {
-      return candidate;
+  for (let i = 0; i < STATIONS.length; i++) {
+    if (!doneStations.has(Number(STATIONS[i].station))) {
+      return i;
     }
   }
   return -1;
@@ -674,10 +683,8 @@ function resetDoneStations() {
 
 function renderStationStrip() {
   const strip = el("stationStrip");
-  const resetBtn = el("resetRoundBtn");
   if (!STATIONS.length) {
     strip.innerHTML = "";
-    if (resetBtn) resetBtn.style.display = "none";
     return;
   }
   strip.innerHTML = STATIONS.map((s, idx) => {
@@ -686,10 +693,6 @@ function renderStationStrip() {
     const cls = ["station-pill", isDone ? "done" : "", isCurrent ? "current" : ""].filter(Boolean).join(" ");
     return `<button type="button" class="${cls}" data-idx="${idx}" title="Posten ${s.station}: ${s.title}">${isDone ? "✓" : s.station}</button>`;
   }).join("");
-
-  if (resetBtn) {
-    resetBtn.style.display = doneStations.size > 0 ? "inline" : "none";
-  }
 
   strip.querySelectorAll(".station-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1150,7 +1153,7 @@ el("level").addEventListener("change", () => {
 el("startBtn").addEventListener("click", () => {
   if (phase === "free_exercise") {
     markStationDone(STATIONS[index].station);
-    const nextUndoneIdx = findNextUndoneIndex((index + 1) % STATIONS.length);
+    const nextUndoneIdx = findNextUndoneIndex();
     if (nextUndoneIdx === -1) {
       finishParcours();
       return;
@@ -1189,7 +1192,7 @@ el("nextBtn").addEventListener("click", () => {
   }
   if (phase !== "exercise") return;
   markStationDone(STATIONS[index].station);
-  const nextUndoneIdx = findNextUndoneIndex((index + 1) % STATIONS.length);
+  const nextUndoneIdx = findNextUndoneIndex();
   if (nextUndoneIdx === -1) {
     finishParcours();
     return;
@@ -1219,11 +1222,6 @@ el("timerResetBtn").addEventListener("click", () => {
   syncActionButtonsState();
 });
 
-el("resetRoundBtn").addEventListener("click", () => {
-  resetDoneStations();
-  el("status").textContent = "Erledigte Posten der Runde zurückgesetzt.";
-});
-
 el("toggleHistoryBtn").addEventListener("click", () => {
   setHistoryOpen(!historyOpen);
 });
@@ -1236,6 +1234,7 @@ el("clearHistoryBtn").addEventListener("click", (e) => {
   renderHistory();
 });
 
+el("appVersion").textContent = APP_VERSION;
 loadGpsDist();
 syncGpsDistVisibility();
 loadDoneStations();
