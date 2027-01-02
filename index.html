@@ -20,6 +20,8 @@
       --forest: #15803d;
       --forest-deep: #14532d;
       --moss: #dcfce7;
+      --amber: #d97706;
+      --amber-deep: #b45309;
       --blob-1: rgba(34, 197, 94, 0.22);
       --blob-2: rgba(20, 184, 166, 0.18);
       --blob-3: rgba(132, 204, 22, 0.16);
@@ -44,7 +46,6 @@
       background: linear-gradient(165deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
     }
 
-    /* Organische Fluid-Verläufe im Hintergrund */
     body::before,
     body::after {
       content: "";
@@ -77,6 +78,7 @@
       margin-bottom: 0.55rem;
       padding: 0.15rem 0.2rem;
     }
+    .topbar-right { display: flex; align-items: center; gap: 0.45rem; }
     h1 {
       font-size: clamp(1.35rem, 4.5vw, 1.7rem);
       font-weight: 800;
@@ -133,6 +135,26 @@
       border-color: var(--line);
       box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.12);
     }
+    button.ready {
+      background: linear-gradient(135deg, var(--amber-deep), var(--amber));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px -8px rgba(180, 83, 9, 0.72);
+    }
+    button.active-spot {
+      background: linear-gradient(135deg, var(--forest-deep), #16a34a);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px -8px rgba(22, 163, 74, 0.72);
+    }
+    button.help-btn {
+      padding: 0.24rem 0.6rem;
+      font-size: 0.78rem;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--forest-deep);
+      border: 1px solid rgba(21, 128, 61, 0.25);
+      box-shadow: none;
+    }
     button.chip {
       padding: 0.28rem 0.66rem;
       font-size: 0.78rem;
@@ -147,7 +169,12 @@
       border-color: transparent;
       box-shadow: 0 4px 12px -6px rgba(22, 163, 74, 0.75);
     }
-    button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+      filter: grayscale(0.35);
+    }
 
     select {
       padding: 0.42rem 0.62rem;
@@ -169,6 +196,15 @@
       gap: 0.28rem;
     }
     .muted { color: var(--muted); font-size: 0.82rem; }
+    .detail-box {
+      margin-top: 0.4rem;
+      padding: 0.5rem 0.65rem;
+      border-radius: var(--radius-md);
+      background: rgba(240, 253, 244, 0.72);
+      border: 1px solid rgba(21, 128, 61, 0.14);
+      font-size: 0.84rem;
+      color: var(--ink);
+    }
 
     .big {
       font-size: clamp(1.2rem, 4vw, 1.5rem);
@@ -202,7 +238,7 @@
       display: flex;
       gap: 0.3rem;
       flex-wrap: wrap;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.4rem;
     }
     .station-pill {
       padding: 0.18rem 0.48rem;
@@ -278,9 +314,14 @@
     }
 
     p { margin: 0.25rem 0; font-size: clamp(0.85rem, 2.4vw, 0.92rem); }
+    ul.help-list { margin: 0.3rem 0 0; padding-left: 1.1rem; font-size: 0.84rem; color: var(--muted); }
+    ul.help-list li { margin-bottom: 0.25rem; }
     table { width: 100%; border-collapse: collapse; margin-top: 0.35rem; font-size: 0.8rem; }
     th, td { text-align: left; padding: 0.32rem 0.25rem; border-bottom: 1px solid var(--line); }
     th { color: var(--muted); font-weight: 650; }
+
+    .panel { display: none; }
+    .panel.open { display: block; }
 
     .history-bar {
       display: flex;
@@ -300,8 +341,6 @@
       text-decoration: underline;
       cursor: pointer;
     }
-    .history-panel { display: none; margin-top: 0.35rem; }
-    .history-panel.open { display: block; }
 
     @media (prefers-reduced-motion: reduce) {
       .card, button { transition: none; }
@@ -313,7 +352,24 @@
 <body>
   <div class="topbar">
     <h1>WaldFit</h1>
-    <span class="mode-pill" id="sessionModeBadge">Parcours-Modus</span>
+    <div class="topbar-right">
+      <span class="mode-pill" id="sessionModeBadge">Parcours-Modus</span>
+      <button type="button" id="helpBtn" class="help-btn" aria-expanded="false">Hilfe</button>
+    </div>
+  </div>
+
+  <div class="card panel" id="helpPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:0.92rem;">Bedienung – Kurz erklärt</strong>
+      <button type="button" id="closeHelpBtn" class="history-link" style="text-decoration:none;">Schließen</button>
+    </div>
+    <ul class="help-list">
+      <li><strong>Parcours:</strong> <em>Start</em> beginnt ab Posten 1 (erledigte Haken werden für die neue Runde zurückgesetzt). Während der Runde ist <em>Start</em> gesperrt; mit <em>Weiter</em> geht es zum nächsten Abschnitt.</li>
+      <li><strong>GPS-Distanz &amp; Glättung:</strong> Wähle bei <em>Modus → GPS</em> die Distanz (<em>50 m, 100 m, 200 m, 300 m</em>). Ungenaue Fixes (&gt; 35 m) und Sprünge im Wald werden automatisch gefiltert.</li>
+      <li><strong>Spot vor Ort:</strong> Filter wählen (<em>Alle, Bank, Baum, Stufe, Ohne Gerät</em>), Posten im Dropdown antippen – <em>Spot starten</em> leuchtet orange. Nach dem Training führt <em>Ab hier weiter</em> die Runde ab dem nächsten Posten fort.</li>
+      <li><strong>Erledigte Posten:</strong> Bereits gemachte Stationen sind in Leiste und Dropdown ausgegraut/durchgestrichen und lassen sich über <em>Runde zurücksetzen</em> löschen.</li>
+      <li><strong>Timer &amp; Sprache:</strong> Zeitbasierte Übungen starten automatisch inkl. Seitenwechsel-Signal; <em>Historie anzeigen</em> blendet den Verlauf ein.</li>
+    </ul>
   </div>
 
   <div class="row">
@@ -327,7 +383,15 @@
     <label>Modus:
       <select id="mode">
         <option value="time" selected>Zeit (10s)</option>
-        <option value="gps">GPS (200m)</option>
+        <option value="gps">GPS</option>
+      </select>
+    </label>
+    <label id="gpsDistWrap" style="display:none;">Distanz:
+      <select id="gpsDist">
+        <option value="50">50 m</option>
+        <option value="100">100 m</option>
+        <option value="200" selected>200 m</option>
+        <option value="300">300 m</option>
       </select>
     </label>
     <label><input type="checkbox" id="voice" checked /> Sprache</label>
@@ -343,11 +407,16 @@
     <div class="row" id="gearFilters">
       <button type="button" class="chip active" data-gear="all">Alle</button>
       <button type="button" class="chip" data-gear="bench">Bank</button>
-      <button type="button" class="chip" data-gear="tree">Baum/Wand</button>
-      <button type="button" class="chip" data-gear="curb">Bordstein</button>
+      <button type="button" class="chip" data-gear="tree">Baum</button>
+      <button type="button" class="chip" data-gear="curb">Stufe</button>
       <button type="button" class="chip" data-gear="none">Ohne Gerät</button>
     </div>
     <div class="station-strip" id="stationStrip" aria-label="Posten-Übersicht"></div>
+    <div style="display:flex; justify-content:flex-end; margin: -0.15rem 0 0.42rem;">
+      <button type="button" id="resetRoundBtn" class="history-link" style="display:none; font-size:0.75rem;">
+        Runde zurücksetzen
+      </button>
+    </div>
     <div class="row" style="margin-bottom: 0;">
       <select id="stationPicker" style="flex: 1; min-width: 180px;" disabled>
         <option value="">Station wählen…</option>
@@ -392,6 +461,7 @@
       </div>
     </div>
 
+    <div class="detail-box" id="detailBox" style="display:none;"></div>
     <p id="cues" class="muted"></p>
     <p id="alt" class="muted"></p>
   </div>
@@ -404,7 +474,7 @@
       Löschen
     </button>
   </div>
-  <div class="card history-panel" id="historyPanel">
+  <div class="card panel" id="historyPanel">
     <div id="historyContainer" class="muted">Noch keine Einträge.</div>
   </div>
 
@@ -412,7 +482,13 @@
 const STORAGE_KEY = "waldfit_history_v1";
 const LEGACY_STORAGE_KEY = "parcours_history_v1";
 const DONE_STATIONS_KEY = "waldfit_done_stations_v1";
+const GPS_DIST_KEY = "waldfit_gps_dist_v1";
 const TEST_RUN_MS = 10000;
+
+const MAX_ACCURACY_M = 35;
+const MIN_STEP_M = 6;
+const MAX_SPEED_MPS = 8.0;
+const MAX_SINGLE_STEP_M = 60;
 
 const FALLBACK_PARCOURS = {
   parcours: {
@@ -422,21 +498,21 @@ const FALLBACK_PARCOURS = {
     default_segment_meters: 200,
     default_segment_seconds: 90,
     stations: [
-      { station: 1, category: "warmup", title: "Schulterkreisen", icon: "assets/stations/station-01.svg", summary: "Lockert Schultergürtel und Brustwirbelsäule.", cues: ["Schultern tief halten", "Kreise langsam vergrößern", "Richtungswechsel nach der Hälfte"], prescription: { easy: { type: "time", value: 30 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 60 } }, gear: "none", alternative_gear: "Mit leichten Ästen oder Trinkflaschen in den Händen", fallback_no_gear: "Armschwünge im Wechsel vor und zurück" },
-      { station: 2, category: "warmup", title: "Rumpfrotation im Stehen", icon: "assets/stations/station-02.svg", summary: "Mobilisiert die Wirbelsäule für den Lauf.", cues: ["Hüfte bleibt möglichst stabil", "Blick folgt den Händen", "Gleichmäßig atmen"], prescription: { easy: { type: "time", value: 30 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 60 } }, gear: "none", alternative_gear: "Mit Rucksack vor der Brust", fallback_no_gear: "Arme locker mitschwingen lassen" },
-      { station: 3, category: "mobility", title: "Wadendehnung", icon: "assets/stations/station-03.svg", summary: "Dehnt Wadenmuskulatur und Achillessehne nach dem ersten Einlaufen.", cues: ["Ferse fest am Boden", "Vorderes Knie leicht gebeugt", "Seitenwechsel"], prescription: { easy: { type: "time_per_side", value: 20 }, medium: { type: "time_per_side", value: 30 }, hard: { type: "time_per_side", value: 40 } }, gear: "wall_or_tree", alternative_gear: "Fußspitze an Bordstein, Baum oder Wand abstützen", fallback_no_gear: "Ausfallschritt-Dehnung frei im Stand" },
-      { station: 4, category: "strength_legs", title: "Kniebeugen (Squats)", icon: "assets/stations/station-04.svg", summary: "Basisübung für Oberschenkel und Gesäß.", cues: ["Gesäß nach hinten schieben", "Knie folgen den Fußspitzen", "Brustkorb aufrecht"], prescription: { easy: { type: "reps", value: 10 }, medium: { type: "reps", value: 16 }, hard: { type: "reps", value: 22 } }, gear: "none", alternative_gear: "Box-Squats an einer Parkbank", fallback_no_gear: "Halbe Kniebeugen mit ruhigem Tempo" },
-      { station: 5, category: "strength_upper", title: "Liegestütze", icon: "assets/stations/station-05.svg", summary: "Kräftigt Brust, vordere Schulter und Trizeps.", cues: ["Körper als Brett", "Ellbogen ca. 45° zum Rumpf", "Spannung im Gesäß"], prescription: { easy: { type: "reps", value: 6 }, medium: { type: "reps", value: 12 }, hard: { type: "reps", value: 18 } }, gear: "none", alternative_gear: "Schräge Liegestütze an Banklehne (leichter) oder Füße erhöht (schwerer)", fallback_no_gear: "Liegestütze an Wand oder auf den Knien" },
-      { station: 6, category: "cardio", title: "Hampelmänner (Jumping Jacks)", icon: "assets/stations/station-06.svg", summary: "Hebt Puls und Koordination.", cues: ["Weich auf den Vorfuß landen", "Arme sauber strecken", "Gleichmäßiger Rhythmus"], prescription: { easy: { type: "time", value: 30 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 60 } }, gear: "none", alternative_gear: "Seilspringen (falls Seil dabei)", fallback_no_gear: "Step-Jacks ohne Sprung" },
-      { station: 7, category: "strength_core", title: "Unterarmstütz (Plank)", icon: "assets/stations/station-07.svg", summary: "Stabile Rumpfspannung für Laufökonomie.", cues: ["Ellbogen unter den Schultern", "Becken nicht durchhängen lassen", "Ruhig weiteratmen"], prescription: { easy: { type: "time", value: 25 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 65 } }, gear: "none", alternative_gear: "Plank mit Füßen auf einer Bank", fallback_no_gear: "Knieliegestütz-Plank oder erhöht an Bank" },
-      { station: 8, category: "strength_legs", title: "Ausfallschritte (Lunges)", icon: "assets/stations/station-08.svg", summary: "Einbeinige Kraft und Balance.", cues: ["Oberkörper aufrecht", "Vorderes Knie stabil", "Kontrolliert absetzen"], prescription: { easy: { type: "reps_per_side", value: 6 }, medium: { type: "reps_per_side", value: 10 }, hard: { type: "reps_per_side", value: 14 } }, gear: "none", alternative_gear: "Bulgarian Split Squats mit hinterem Fuß auf Bank", fallback_no_gear: "Reverse Lunges (Schritt nach hinten)" },
-      { station: 9, category: "strength_upper", title: "Trizeps-Dips", icon: "assets/stations/station-09.svg", summary: "Kräftigt Armrückseite und Schulter.", cues: ["Hüfte nah an der Kante", "Schultern weg von den Ohren", "Nicht zu tief absenken"], prescription: { easy: { type: "reps", value: 8 }, medium: { type: "reps", value: 14 }, hard: { type: "reps", value: 20 } }, gear: "bench_or_curb", alternative_gear: "Dips an Parkbank (Beine gebeugt = leichter, gestreckt = schwerer)", fallback_no_gear: "Enge Liegestütze oder Überkopf-Trizepsdrücken mit Rucksack" },
-      { station: 10, category: "strength_core", title: "Superman / Rückenheben", icon: "assets/stations/station-10.svg", summary: "Kräftigt Rückenstrecker und Gesäß.", cues: ["Nacken in Verlängerung", "Sanft anheben, nicht reißen", "2 Sekunden halten"], prescription: { easy: { type: "reps", value: 10 }, medium: { type: "reps", value: 15 }, hard: { type: "reps", value: 20 } }, gear: "none", alternative_gear: "Rückenstrecker auf einer Bank (falls sicher fixierbar)", fallback_no_gear: "Bird-Dog im Vierfüßlerstand" },
-      { station: 11, category: "cardio", title: "Skippings / Kniehebelauf", icon: "assets/stations/station-11.svg", summary: "Schnelle Frequenz und Hüftbeuger-Aktivierung.", cues: ["Arme aktiv mitnehmen", "Kurze Bodenkontaktzeit", "Aufrechte Haltung"], prescription: { easy: { type: "time", value: 25 }, medium: { type: "time", value: 40 }, hard: { type: "time", value: 55 } }, gear: "none", alternative_gear: "Treppenläufe (falls vorhanden)", fallback_no_gear: "Zügiges Gehen mit Kniehub" },
-      { station: 12, category: "strength_core", title: "Seitstütz (Side Plank)", icon: "assets/stations/station-12.svg", summary: "Schräge Bauchmuskulatur und Beckenstabilität.", cues: ["Schulter über Ellbogen", "Hüfte hochdrücken", "Körper in einer Linie"], prescription: { easy: { type: "time_per_side", value: 20 }, medium: { type: "time_per_side", value: 30 }, hard: { type: "time_per_side", value: 45 } }, gear: "none", alternative_gear: "Seitstütz mit oberem Bein auf Bank", fallback_no_gear: "Seitstütz auf dem unteren Knie" },
-      { station: 13, category: "strength_legs", title: "Wadenheben", icon: "assets/stations/station-13.svg", summary: "Stabilisiert Sprunggelenk und Achillessehne.", cues: ["Oben kurz halten", "Langsam ablassen", "Kein Wippen"], prescription: { easy: { type: "reps", value: 15 }, medium: { type: "reps", value: 22 }, hard: { type: "reps_per_side", value: 15 } }, gear: "curb_or_step", alternative_gear: "An Bordsteinkante oder Treppe mit voller Amplitude", fallback_no_gear: "Auf ebenem Boden mit Pause am höchsten Punkt" },
-      { station: 14, category: "cardio", title: "Burpees (kontrolliert)", icon: "assets/stations/station-14.svg", summary: "Ganzkörper-Finisher für Ausdauer.", cues: ["Sauber in den Stütz", "Rumpf fest", "Tempo kontrollieren statt hetzen"], prescription: { easy: { type: "reps", value: 5 }, medium: { type: "reps", value: 10 }, hard: { type: "reps", value: 15 } }, gear: "none", alternative_gear: "Sprawl ohne Liegestütz", fallback_no_gear: "Squat-to-Reach (ohne Sprung oder Bodenkontakt)" },
-      { station: 15, category: "mobility", title: "Cool-Down: Vorbeuge & Schulteröffner", icon: "assets/stations/station-15.svg", summary: "Senkt Puls und löst Spannung in Rückseite und Brust.", cues: ["Knie leicht gebeugt lassen", "Tief in den Bauch atmen", "Langsam aufrichten"], prescription: { easy: { type: "time", value: 40 }, medium: { type: "time", value: 60 }, hard: { type: "time", value: 75 } }, gear: "none", alternative_gear: "Hände an Baumstamm für Brustdehnung", fallback_no_gear: "Hände hinter dem Rücken verschränken und sanft heben" }
+      { station: 1, category: "warmup", title: "Schulterkreisen", icon: "assets/stations/station-01.svg", summary: "Lockert Schultergürtel und Brustwirbelsäule.", detail: "Stehe hüftbreit, lass die Arme locker hängen und ziehe die Schultern zuerst hoch zu den Ohren, dann nach hinten und unten. Nach der halben Zeit Richtung wechseln.", cues: ["Schultern tief halten", "Kreise langsam vergrößern", "Richtungswechsel nach der Hälfte"], prescription: { easy: { type: "time", value: 30 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 60 } }, gear: "none", alternative_gear: "Mit leichten Ästen oder Trinkflaschen in den Händen", fallback_no_gear: "Armschwünge im Wechsel vor und zurück" },
+      { station: 2, category: "warmup", title: "Rumpfrotation im Stehen", icon: "assets/stations/station-02.svg", summary: "Mobilisiert die Wirbelsäule für den Lauf.", detail: "Füße fest im Boden verankern, Knie leicht entsperrt. Drehe den Oberkörper kontrolliert von links nach rechts, während das Becken möglichst nach vorn ausgerichtet bleibt.", cues: ["Hüfte bleibt möglichst stabil", "Blick folgt den Händen", "Gleichmäßig atmen"], prescription: { easy: { type: "time", value: 30 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 60 } }, gear: "none", alternative_gear: "Mit Rucksack vor der Brust", fallback_no_gear: "Arme locker mitschwingen lassen" },
+      { station: 3, category: "mobility", title: "Wadendehnung", icon: "assets/stations/station-03.svg", summary: "Dehnt Wadenmuskulatur und Achillessehne nach dem ersten Einlaufen.", detail: "Stelle einen Fuß weit nach hinten, drücke die Ferse fest in den Boden und schiebe die Hüfte nach vorn. Nach Ablauf der Zeit sauber die Seite wechseln.", cues: ["Ferse fest am Boden", "Vorderes Knie leicht gebeugt", "Seitenwechsel"], prescription: { easy: { type: "time_per_side", value: 20 }, medium: { type: "time_per_side", value: 30 }, hard: { type: "time_per_side", value: 40 } }, gear: "wall_or_tree", alternative_gear: "Fußspitze an Stufe, Baum oder Wand abstützen", fallback_no_gear: "Ausfallschritt-Dehnung frei im Stand" },
+      { station: 4, category: "strength_legs", title: "Kniebeugen (Squats)", icon: "assets/stations/station-04.svg", summary: "Basisübung für Oberschenkel und Gesäß.", detail: "Füße etwas breiter als hüftbreit. Schiebe das Gesäß nach hinten-unten, bis Oberschenkel etwa parallel zum Boden sind, und drücke dich über die ganze Sohle wieder hoch.", cues: ["Gesäß nach hinten schieben", "Knie folgen den Fußspitzen", "Brustkorb aufrecht"], prescription: { easy: { type: "reps", value: 10 }, medium: { type: "reps", value: 16 }, hard: { type: "reps", value: 22 } }, gear: "none", alternative_gear: "Box-Squats an einer Parkbank", fallback_no_gear: "Halbe Kniebeugen mit ruhigem Tempo" },
+      { station: 5, category: "strength_upper", title: "Liegestütze", icon: "assets/stations/station-05.svg", summary: "Kräftigt Brust, vordere Schulter und Trizeps.", detail: "Hände knapp schulterbreit aufsetzen, Rumpf und Gesäß fest anspannen. Senke den Körper kontrolliert ab, ohne dass das Becken durchhängt, und drücke dich kraftvoll hoch.", cues: ["Körper als Brett", "Ellbogen ca. 45° zum Rumpf", "Spannung im Gesäß"], prescription: { easy: { type: "reps", value: 6 }, medium: { type: "reps", value: 12 }, hard: { type: "reps", value: 18 } }, gear: "none", alternative_gear: "Schräge Liegestütze an Banklehne (leichter) oder Füße erhöht (schwerer)", fallback_no_gear: "Liegestütze an Wand oder auf den Knien" },
+      { station: 6, category: "cardio", title: "Hampelmänner (Jumping Jacks)", icon: "assets/stations/station-06.svg", summary: "Hebt Puls und Koordination.", detail: "Springe rhythmisch in die Grätsche und führe die Arme über den Kopf zusammen; beim Zurückspringen landen die Füße wieder hüftbreit.", cues: ["Weich auf den Vorfuß landen", "Arme sauber strecken", "Gleichmäßiger Rhythmus"], prescription: { easy: { type: "time", value: 30 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 60 } }, gear: "none", alternative_gear: "Seilspringen (falls Seil dabei)", fallback_no_gear: "Step-Jacks ohne Sprung" },
+      { station: 7, category: "strength_core", title: "Unterarmstütz (Plank)", icon: "assets/stations/station-07.svg", summary: "Stabile Rumpfspannung für Laufökonomie.", detail: "Stütze dich auf Unterarmen und Zehenspitzen ab. Halte Kopf, Rücken und Fersen auf einer Linie und ziehe den Bauchnabel leicht nach innen.", cues: ["Ellbogen unter den Schultern", "Becken nicht durchhängen lassen", "Ruhig weiteratmen"], prescription: { easy: { type: "time", value: 25 }, medium: { type: "time", value: 45 }, hard: { type: "time", value: 65 } }, gear: "none", alternative_gear: "Plank mit Füßen auf einer Bank", fallback_no_gear: "Knieliegestütz-Plank oder erhöht an Bank" },
+      { station: 8, category: "strength_legs", title: "Ausfallschritte (Lunges)", icon: "assets/stations/station-08.svg", summary: "Einbeinige Kraft und Balance.", detail: "Mache einen kontrollierten Schritt nach vorn oder hinten und senke das hintere Knie Richtung Boden ab. Drücke dich über den vorderen Fuß zurück in den Stand.", cues: ["Oberkörper aufrecht", "Vorderes Knie stabil", "Kontrolliert absetzen"], prescription: { easy: { type: "reps_per_side", value: 6 }, medium: { type: "reps_per_side", value: 10 }, hard: { type: "reps_per_side", value: 14 } }, gear: "none", alternative_gear: "Bulgarian Split Squats mit hinterem Fuß auf Bank", fallback_no_gear: "Reverse Lunges (Schritt nach hinten)" },
+      { station: 9, category: "strength_upper", title: "Trizeps-Dips", icon: "assets/stations/station-09.svg", summary: "Kräftigt Armrückseite und Schulter.", detail: "Hände an der Kante abstützen, Gesäß knapp davor. Beuge die Ellbogen nach hinten (nicht nach außen) und drücke dich mit Kraft aus den Armrückseiten wieder hoch.", cues: ["Hüfte nah an der Kante", "Schultern weg von den Ohren", "Nicht zu tief absenken"], prescription: { easy: { type: "reps", value: 8 }, medium: { type: "reps", value: 14 }, hard: { type: "reps", value: 20 } }, gear: "bench_or_curb", alternative_gear: "Dips an Parkbank (Beine gebeugt = leichter, gestreckt = schwerer)", fallback_no_gear: "Enge Liegestütze oder Überkopf-Trizepsdrücken mit Rucksack" },
+      { station: 10, category: "strength_core", title: "Superman / Rückenheben", icon: "assets/stations/station-10.svg", summary: "Kräftigt Rückenstrecker und Gesäß.", detail: "In Bauchlage Brustkorb, Arme und Beine leicht vom Boden abheben, kurz halten und ruhig wieder absenken. Den Nacken lang lassen.", cues: ["Nacken in Verlängerung", "Sanft anheben, nicht reißen", "2 Sekunden halten"], prescription: { easy: { type: "reps", value: 10 }, medium: { type: "reps", value: 15 }, hard: { type: "reps", value: 20 } }, gear: "none", alternative_gear: "Rückenstrecker auf einer Bank (falls sicher fixierbar)", fallback_no_gear: "Bird-Dog im Vierfüßlerstand" },
+      { station: 11, category: "cardio", title: "Skippings / Kniehebelauf", icon: "assets/stations/station-11.svg", summary: "Schnelle Frequenz und Hüftbeuger-Aktivierung.", detail: "Laufe auf der Stelle mit schnellen, kurzen Schritten und ziehe die Knie abwechselnd auf Hüfthöhe. Die Arme arbeiten gegengleich mit.", cues: ["Arme aktiv mitnehmen", "Kurze Bodenkontaktzeit", "Aufrechte Haltung"], prescription: { easy: { type: "time", value: 25 }, medium: { type: "time", value: 40 }, hard: { type: "time", value: 55 } }, gear: "none", alternative_gear: "Treppenläufe (falls vorhanden)", fallback_no_gear: "Zügiges Gehen mit Kniehub" },
+      { station: 12, category: "strength_core", title: "Seitstütz (Side Plank)", icon: "assets/stations/station-12.svg", summary: "Schräge Bauchmuskulatur und Beckenstabilität.", detail: "Auf einer Seite auf dem Unterarm abstützen, Füße gestapelt oder versetzt. Hebe die Hüfte an, bis Kopf, Rumpf und Beine eine Linie bilden.", cues: ["Schulter über Ellbogen", "Hüfte hochdrücken", "Körper in einer Linie"], prescription: { easy: { type: "time_per_side", value: 20 }, medium: { type: "time_per_side", value: 30 }, hard: { type: "time_per_side", value: 45 } }, gear: "none", alternative_gear: "Seitstütz mit oberem Bein auf Bank", fallback_no_gear: "Seitstütz auf dem unteren Knie" },
+      { station: 13, category: "strength_legs", title: "Wadenheben", icon: "assets/stations/station-13.svg", summary: "Stabilisiert Sprunggelenk und Achillessehne.", detail: "Drücke dich langsam auf die Zehenspitzen hoch, halte den obersten Punkt kurz und senke die Fersen kontrolliert wieder ab.", cues: ["Oben kurz halten", "Langsam ablassen", "Kein Wippen"], prescription: { easy: { type: "reps", value: 15 }, medium: { type: "reps", value: 22 }, hard: { type: "reps_per_side", value: 15 } }, gear: "curb_or_step", alternative_gear: "An Stufe oder Treppe mit voller Amplitude", fallback_no_gear: "Auf ebenem Boden mit Pause am höchsten Punkt" },
+      { station: 14, category: "cardio", title: "Burpees (kontrolliert)", icon: "assets/stations/station-14.svg", summary: "Ganzkörper-Finisher für Ausdauer.", detail: "Aus dem Stand in die Hocke, Hände absetzen, Füße in den Stütz zurückspringen (oder steigen), zurück in die Hocke und kontrolliert aufrichten.", cues: ["Sauber in den Stütz", "Rumpf fest", "Tempo kontrollieren statt hetzen"], prescription: { easy: { type: "reps", value: 5 }, medium: { type: "reps", value: 10 }, hard: { type: "reps", value: 15 } }, gear: "none", alternative_gear: "Sprawl ohne Liegestütz", fallback_no_gear: "Squat-to-Reach (ohne Sprung oder Bodenkontakt)" },
+      { station: 15, category: "mobility", title: "Cool-Down: Vorbeuge & Schulteröffner", icon: "assets/stations/station-15.svg", summary: "Senkt Puls und löst Spannung in Rückseite und Brust.", detail: "Beuge dich mit leicht weichen Knien locker nach vorn, um die Rückseite zu entlasten; richte dich danach auf und öffne den Brustkorb mit tiefen Atemzügen.", cues: ["Knie leicht gebeugt lassen", "Tief in den Bauch atmen", "Langsam aufrichten"], prescription: { easy: { type: "time", value: 40 }, medium: { type: "time", value: 60 }, hard: { type: "time", value: 75 } }, gear: "none", alternative_gear: "Hände an Baumstamm für Brustdehnung", fallback_no_gear: "Hände hinter dem Rücken verschränken und sanft heben" }
     ]
   }
 };
@@ -451,6 +527,7 @@ let phase = "idle";
 let runTimer = null;
 let watchId = null;
 let lastPos = null;
+let lastFixTimeMs = null;
 let segmentDist = 0;
 let workoutStartMs = null;
 let freeStationsDone = 0;
@@ -463,8 +540,67 @@ let exNeedsTwoSides = false;
 let exRunning = false;
 
 let historyOpen = false;
+let helpOpen = false;
 
 const el = (id) => document.getElementById(id);
+
+function loadGpsDist() {
+  const saved = Number(localStorage.getItem(GPS_DIST_KEY));
+  if ([50, 100, 200, 300].includes(saved)) {
+    SEGMENT_METERS = saved;
+    el("gpsDist").value = String(saved);
+  }
+}
+
+function syncGpsDistVisibility() {
+  const isGps = el("mode").value === "gps";
+  el("gpsDistWrap").style.display = isGps ? "inline-flex" : "none";
+}
+
+function getDetailText(station) {
+  if (station.detail) return station.detail;
+  const cuesPart = Array.isArray(station.cues) && station.cues.length ? ` Achte auf: ${station.cues.join(", ")}.` : "";
+  return `${station.summary || ""}${cuesPart}`.trim();
+}
+
+function syncStartButtonState() {
+  const btn = el("startBtn");
+  if (!STATIONS.length) {
+    btn.disabled = true;
+    btn.classList.remove("ready", "active-spot");
+    btn.textContent = "Start";
+    return;
+  }
+  if (phase === "free_exercise") {
+    btn.disabled = false;
+    btn.textContent = "Ab hier weiter";
+    btn.classList.remove("active-spot");
+    btn.classList.add("ready");
+  } else if (phase === "run" || phase === "exercise") {
+    btn.disabled = true;
+    btn.textContent = "Läuft…";
+    btn.classList.remove("ready", "active-spot");
+  } else {
+    btn.disabled = false;
+    btn.textContent = "Start";
+    btn.classList.remove("ready", "active-spot");
+  }
+}
+
+function syncSpotButtonState() {
+  const btn = el("openStationBtn");
+  const hasSelection = el("stationPicker").value !== "" && !el("stationPicker").disabled;
+  btn.classList.remove("ready", "active-spot");
+  if (phase === "free_exercise" && hasSelection) {
+    btn.disabled = false;
+    btn.classList.add("active-spot");
+  } else if (hasSelection) {
+    btn.disabled = false;
+    btn.classList.add("ready");
+  } else {
+    btn.disabled = true;
+  }
+}
 
 function loadDoneStations() {
   try {
@@ -497,8 +633,10 @@ function resetDoneStations() {
 
 function renderStationStrip() {
   const strip = el("stationStrip");
+  const resetBtn = el("resetRoundBtn");
   if (!STATIONS.length) {
     strip.innerHTML = "";
+    if (resetBtn) resetBtn.style.display = "none";
     return;
   }
   strip.innerHTML = STATIONS.map((s, idx) => {
@@ -507,6 +645,10 @@ function renderStationStrip() {
     const cls = ["station-pill", isDone ? "done" : "", isCurrent ? "current" : ""].filter(Boolean).join(" ");
     return `<button type="button" class="${cls}" data-idx="${idx}" title="Posten ${s.station}: ${s.title}">${isDone ? "✓" : s.station}</button>`;
   }).join("");
+
+  if (resetBtn) {
+    resetBtn.style.display = doneStations.size > 0 ? "inline" : "none";
+  }
 
   strip.querySelectorAll(".station-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -517,8 +659,8 @@ function renderStationStrip() {
       renderStationStrip();
       if (phase === "idle") {
         renderStation(STATIONS[idx], el("level").value, true, false);
-        el("openStationBtn").disabled = false;
       }
+      syncSpotButtonState();
     });
   });
 }
@@ -531,6 +673,13 @@ function setHistoryOpen(open) {
   el("clearHistoryBtn").style.display = historyOpen ? "inline" : "none";
 }
 
+function setHelpOpen(open) {
+  helpOpen = open;
+  el("helpPanel").classList.toggle("open", helpOpen);
+  el("helpBtn").setAttribute("aria-expanded", String(helpOpen));
+  el("helpBtn").textContent = helpOpen ? "Schließen" : "Hilfe";
+}
+
 function matchesGearFilter(station, filter) {
   if (filter === "all") return true;
   const gear = (station.gear || "").toLowerCase();
@@ -538,7 +687,7 @@ function matchesGearFilter(station, filter) {
   const text = `${gear} ${alt}`;
   if (filter === "bench") return text.includes("bank") || gear.includes("bench");
   if (filter === "tree") return text.includes("baum") || text.includes("wand") || gear.includes("wall_or_tree");
-  if (filter === "curb") return text.includes("bordstein") || text.includes("treppe") || gear.includes("curb");
+  if (filter === "curb") return text.includes("bordstein") || text.includes("stufe") || text.includes("treppe") || gear.includes("curb");
   if (filter === "none") return gear === "none";
   return true;
 }
@@ -558,10 +707,8 @@ function populateStationPicker(selectedIdx = null) {
   picker.disabled = filtered.length === 0;
   if (selectedIdx !== null && filtered.some(({ idx }) => idx === selectedIdx)) {
     picker.value = String(selectedIdx);
-    el("openStationBtn").disabled = false;
-  } else {
-    el("openStationBtn").disabled = true;
   }
+  syncSpotButtonState();
 }
 
 function updateModeBadge() {
@@ -598,12 +745,16 @@ function applyParcoursData(data, sourceLabel) {
   const stations = Array.isArray(data?.parcours?.stations) ? data.parcours.stations : [];
   if (!stations.length) throw new Error("Keine Stationen gefunden.");
   STATIONS = stations;
-  SEGMENT_METERS = data?.parcours?.default_segment_meters || 200;
+  const savedDist = Number(localStorage.getItem(GPS_DIST_KEY));
+  SEGMENT_METERS = [50, 100, 200, 300].includes(savedDist)
+    ? savedDist
+    : (data?.parcours?.default_segment_meters || 200);
+  el("gpsDist").value = String(SEGMENT_METERS);
   document.title = `${data?.parcours?.app_name || "WaldFit"} – Outdoor-Parcours`;
   renderStationStrip();
   populateStationPicker();
+  syncStartButtonState();
   el("status").textContent = `Bereit (${STATIONS.length} Posten · ${sourceLabel}).`;
-  el("startBtn").disabled = false;
 }
 
 async function loadParcours() {
@@ -709,6 +860,7 @@ function startExerciseTimer() {
       updateTimerUI();
       beep(1100, 0.35);
       speak("Zeit abgelaufen!");
+      syncStartButtonState();
       return;
     }
     updateTimerUI();
@@ -756,6 +908,8 @@ function renderStation(s, level, isFreeSpot = false, autoStartTimer = true) {
   el("meta").textContent = `${level.toUpperCase()}${isDone ? " · erledigt" : ""}`;
   el("title").textContent = s.title;
   el("prescription").textContent = `${formatPrescription(p)} – ${s.summary}`;
+  el("detailBox").style.display = "block";
+  el("detailBox").innerHTML = `<strong>Ausführung:</strong> ${getDetailText(s)}`;
   el("cues").textContent = `Hinweise: ${s.cues.join(" · ")}`;
   el("alt").textContent = `Option: ${s.alternative_gear} | Ohne Gerät: ${s.fallback_no_gear}`;
   const padded = String(s.station).padStart(2, "0");
@@ -763,6 +917,8 @@ function renderStation(s, level, isFreeSpot = false, autoStartTimer = true) {
   setupExerciseTimer(p, autoStartTimer);
   updateModeBadge();
   renderStationStrip();
+  syncStartButtonState();
+  syncSpotButtonState();
 }
 
 function clearTracking() {
@@ -781,9 +937,12 @@ function startRunPhase() {
   el("timerBox").classList.remove("active");
   segmentDist = 0;
   lastPos = null;
+  lastFixTimeMs = null;
   el("nextBtn").disabled = true;
   updateModeBadge();
   renderStationStrip();
+  syncStartButtonState();
+  syncSpotButtonState();
 
   const s = STATIONS[index];
   const mode = el("mode").value;
@@ -795,6 +954,7 @@ function startRunPhase() {
   el("meta").textContent = `Nächster: P${s.station}`;
   el("title").textContent = "Lauf-Phase";
   el("prescription").textContent = `Jogge locker zum nächsten Posten (ca. ${SEGMENT_METERS} m).`;
+  el("detailBox").style.display = "none";
   el("cues").textContent = "Aufrechte Haltung, ruhige Atmung.";
   el("alt").textContent = "";
   setStationIcon(null, "", "");
@@ -804,14 +964,36 @@ function startRunPhase() {
   } else if ("geolocation" in navigator) {
     watchId = navigator.geolocation.watchPosition(
       (pos) => {
-        if (lastPos) segmentDist += haversineMeters(lastPos, pos.coords);
+        const now = pos.timestamp || Date.now();
+        const acc = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : MAX_ACCURACY_M;
+        if (acc > MAX_ACCURACY_M) {
+          el("status").textContent = `Lauf zu P${s.station}: schwaches GPS (±${Math.round(acc)} m) – warte auf Fix…`;
+          return;
+        }
+
+        if (lastPos && lastFixTimeMs !== null) {
+          const dtSec = Math.max(0.5, (now - lastFixTimeMs) / 1000);
+          const rawDist = haversineMeters(lastPos, pos.coords);
+          const allowedByNoise = Math.max(MIN_STEP_M, acc * 0.25);
+
+          if (rawDist >= allowedByNoise) {
+            const cappedDist = Math.min(rawDist, MAX_SINGLE_STEP_M);
+            const speedMps = cappedDist / dtSec;
+            if (speedMps <= MAX_SPEED_MPS) {
+              segmentDist += cappedDist;
+            }
+          }
+        }
+
         lastPos = pos.coords;
+        lastFixTimeMs = now;
+
         const left = Math.max(0, Math.round(SEGMENT_METERS - segmentDist));
-        el("status").textContent = `Lauf zu P${s.station}: noch ca. ${left} m`;
+        el("status").textContent = `Lauf zu P${s.station}: noch ca. ${left} m (±${Math.round(acc)} m)`;
         if (segmentDist >= SEGMENT_METERS) enterExercisePhase();
       },
       (err) => { el("status").textContent = `GPS-Fehler: ${err.message}`; },
-      { enableHighAccuracy: true, maximumAge: 2000 }
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
     );
   }
 }
@@ -831,11 +1013,8 @@ function enterExercisePhase() {
 function previewSelectedStation() {
   const raw = el("stationPicker").value;
   const pickedIdx = Number(raw);
-  if (raw === "" || Number.isNaN(pickedIdx) || !STATIONS[pickedIdx]) {
-    el("openStationBtn").disabled = true;
-    return;
-  }
-  el("openStationBtn").disabled = false;
+  syncSpotButtonState();
+  if (raw === "" || Number.isNaN(pickedIdx) || !STATIONS[pickedIdx]) return;
   if (phase === "idle") {
     index = pickedIdx;
     renderStation(STATIONS[pickedIdx], el("level").value, true, false);
@@ -852,8 +1031,6 @@ function startSelectedStation() {
   freeStationsDone += 1;
   const s = STATIONS[index];
   renderStation(s, el("level").value, true, true);
-  el("startBtn").disabled = false;
-  el("startBtn").textContent = "Ab hier weiter";
   el("nextBtn").disabled = false;
   el("stopBtn").disabled = false;
   const msg = `Spot gewählt: Posten ${s.station}, ${s.title}.`;
@@ -866,12 +1043,12 @@ function stopAll() {
   clearTracking();
   stopExerciseTimer();
   window.speechSynthesis?.cancel();
-  el("startBtn").disabled = false;
-  el("startBtn").textContent = "Start";
   el("nextBtn").disabled = true;
   el("stopBtn").disabled = true;
   updateModeBadge();
   renderStationStrip();
+  syncStartButtonState();
+  syncSpotButtonState();
 }
 
 document.querySelectorAll("#gearFilters .chip").forEach((btn) => {
@@ -881,6 +1058,20 @@ document.querySelectorAll("#gearFilters .chip").forEach((btn) => {
     activeGearFilter = btn.dataset.gear;
     populateStationPicker(index);
   });
+});
+
+el("helpBtn").addEventListener("click", () => setHelpOpen(!helpOpen));
+el("closeHelpBtn").addEventListener("click", () => setHelpOpen(false));
+
+el("mode").addEventListener("change", syncGpsDistVisibility);
+
+el("gpsDist").addEventListener("change", () => {
+  SEGMENT_METERS = Number(el("gpsDist").value) || 200;
+  localStorage.setItem(GPS_DIST_KEY, String(SEGMENT_METERS));
+  if (phase === "run") {
+    const left = Math.max(0, Math.round(SEGMENT_METERS - segmentDist));
+    el("status").textContent = `Lauf zu P${STATIONS[index].station}: noch ca. ${left} m`;
+  }
 });
 
 el("stationPicker").addEventListener("change", previewSelectedStation);
@@ -896,17 +1087,15 @@ el("startBtn").addEventListener("click", () => {
   if (phase === "free_exercise") {
     markStationDone(STATIONS[index].station);
     index = Math.min(index + 1, STATIONS.length - 1);
-    el("startBtn").textContent = "Start";
     el("stopBtn").disabled = false;
     startRunPhase();
     return;
   }
+  if (phase === "run" || phase === "exercise") return;
   resetDoneStations();
   index = 0;
   freeStationsDone = 0;
   workoutStartMs = Date.now();
-  el("startBtn").textContent = "Start";
-  el("startBtn").disabled = true;
   el("stopBtn").disabled = false;
   startRunPhase();
 });
@@ -922,6 +1111,8 @@ el("nextBtn").addEventListener("click", () => {
     phase = "idle";
     updateModeBadge();
     renderStationStrip();
+    syncStartButtonState();
+    syncSpotButtonState();
     return;
   }
   if (phase !== "exercise") return;
@@ -952,7 +1143,12 @@ el("stopBtn").addEventListener("click", () => {
 });
 
 el("timerToggleBtn").addEventListener("click", () => { if (exRunning) stopExerciseTimer(); else startExerciseTimer(); });
-el("timerResetBtn").addEventListener("click", () => { stopExerciseTimer(); exSide = 1; exRemaining = exTotalPerSide; updateTimerUI(); });
+el("timerResetBtn").addEventListener("click", () => { stopExerciseTimer(); exSide = 1; exRemaining = exTotalPerSide; updateTimerUI(); syncStartButtonState(); });
+
+el("resetRoundBtn").addEventListener("click", () => {
+  resetDoneStations();
+  el("status").textContent = "Erledigte Posten der Runde zurückgesetzt.";
+});
 
 el("toggleHistoryBtn").addEventListener("click", () => {
   setHistoryOpen(!historyOpen);
@@ -966,6 +1162,8 @@ el("clearHistoryBtn").addEventListener("click", (e) => {
   renderHistory();
 });
 
+loadGpsDist();
+syncGpsDistVisibility();
 loadDoneStations();
 renderHistory();
 loadParcours();
