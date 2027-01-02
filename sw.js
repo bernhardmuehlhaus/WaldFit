@@ -1,5 +1,5 @@
 // sw.js (im Root von bernhardmuehlhaus/WaldFit)
-const CACHE_NAME = "waldfit-v6";
+const CACHE_NAME = "waldfit-v7";
 
 const STATION_ICONS = Array.from({ length: 15 }, (_, i) => {
   const num = String(i + 1).padStart(2, "0");
